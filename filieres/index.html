@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <title>Liste des filieres</title>
+        <link rel="stylesheet" href="style.css">
+        
+    </head>
+    <body>
+        <h1>Liste des filieres</h1>
+
+        <a href="../etudiants/index.html">
+
+            <button>
+                  Voir les etudiants
+            </button>
+        </a>
+        <br><br>
+
+        <input
+        type="text"
+        id="rechercheFiliere"
+        placeholder="Rechercher une filiere">
+
+        <button onclick="chercherFiliere()">
+            Rechercher
+        </button>"
+
+        <table id="tableFiliere">
+
+            <tr>
+                <th>ID Filiere</th>
+                <th>Libelle</th>
+                <th>Description</th>
+                
+            </tr>
+
+        </table>
+
+        <script src="script.js"></script>
+    </body>
+</html>
