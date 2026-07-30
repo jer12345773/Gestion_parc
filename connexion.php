@@ -2,7 +2,7 @@
 $serveur = "localhost";
 $user = "root";
 $password = "";
-$database = "bd_ecole";
+$database = "app_eq"
 
 try {
     $connexion = new PDO(
