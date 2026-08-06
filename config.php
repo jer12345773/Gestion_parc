@@ -1,5 +1,4 @@
 <?php
-// Paramètres de connexion WampServer (MySQL par défaut : user root, mot de passe vide)
 $host = "localhost";
 $dbname = "app_eq";
 $user = "root";
