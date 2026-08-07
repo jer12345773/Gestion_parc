@@ -510,4 +510,110 @@ body {
   margin: 18px 16px 6px;
   font-weight: 600;
 }
+/* ==================== ALERTES (zone centrale) ==================== */
+.alertes-banner-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 28px;
+}
+
+.alerte-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 18px;
+  border-radius: 10px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  flex: 1;
+  min-width: 220px;
+}
+
+.alerte-red    { background: #fff2f2; color: #c0392b; }
+.alerte-orange { background: #fff4e5; color: #b9670a; }
+.alerte-yellow { background: #fffbe0; color: #a1810a; }
+
+/* ==================== PANNEAU DROIT RESTRUCTURÉ ==================== */
+.panel-block {
+  margin-bottom: 24px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.panel-block:last-child { border-bottom: none; margin-bottom: 0; }
+
+.panel-title {
+  font-size: 0.82rem;
+  color: #888;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  margin: 0 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.resume-list, .quick-stats { display: flex; flex-direction: column; gap: 2px; }
+
+.resume-row, .quick-stat-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.85rem;
+  padding: 8px 0;
+}
+
+.resume-row span, .quick-stat-row span { color: #777; }
+.resume-row strong { font-size: 0.95rem; }
+
+.alert-list { display: flex; flex-direction: column; gap: 10px; }
+
+.alert-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.83rem;
+  color: #444;
+}
+
+.alert-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.dot-red    { background: #e74c3c; }
+.dot-orange { background: #f39c12; }
+.dot-yellow { background: #f1c40f; }
+
+.alert-link {
+  display: inline-block;
+  margin-top: 12px;
+  font-size: 0.82rem;
+  color: #2f6ff5;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.alert-link:hover { text-decoration: underline; }
+
+
+.nav-item.nav-loading,
+.drawer-item.nav-loading {
+  opacity: 0.6;
+  pointer-events: none;
+}
+.alert-empty {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #25c9a3;
+  font-size: 0.85rem;
+  margin: 0;
+}
+
+
+
 

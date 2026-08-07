@@ -118,7 +118,7 @@
       <?php endif; ?>
       <div class="stat-card red">
         <i class="bi bi-tools"></i>
-        <div><span class="stat-value"><?= $nbPannes ?></span><span class="stat-label"><?= $role === 'employe' ? 'Mes pannes' : 'Pannes' ?></span></div>
+        <div><span class="stat-value"><?= $nbPannes ?></span><span class="stat-label"><?= $role === 'employe' ? 'Mes pannes' : 'Pannes ouvertes' ?></span></div>
       </div>
       <div class="stat-card violet">
         <i class="bi bi-envelope"></i>
@@ -136,18 +136,36 @@
       <?php endif; ?>
     </section>
 
-    <?php if ($role === "administrateur" || $role === "responsable"): ?>
-    <section class="critical-banner">
-      <i class="bi bi-exclamation-triangle-fill"></i>
-      <span><?= $nbCritiques ?> équipement(s) hors service ou réformé(s)</span>
-      <a href="equipements.php?filtre=critique">Voir le détail</a>
+    <?php if (!empty($alertes)): ?>
+    <section class="alertes-banner-group">
+      <?php foreach ($alertes as $a): ?>
+        <div class="alerte-item alerte-<?= $a['color'] ?>">
+          <i class="bi <?= $a['icon'] ?>"></i>
+          <span><?= htmlspecialchars($a['text']) ?></span>
+        </div>
+      <?php endforeach; ?>
     </section>
+    <?php endif; ?>
 
+    <?php if ($role === "administrateur" || $role === "responsable"): ?>
     <section class="charts-row">
-      <div class="chart-box"><h3>Équipements par catégorie</h3><canvas id="chartCategorie"></canvas></div>
-      <div class="chart-box"><h3>Évolution des pannes (6 derniers mois)</h3><canvas id="chartPannes"></canvas></div>
+      <div class="chart-box">
+        <h3>Équipements par catégorie</h3>
+        <canvas id="chartCategorie"></canvas>
+      </div>
+      <div class="chart-box">
+        <h3>Équipements par état</h3>
+        <canvas id="chartEtat"></canvas>
+      </div>
+      <div class="chart-box">
+        <h3>Évolution des pannes (6 derniers mois)</h3>
+        <canvas id="chartPannes"></canvas>
+      </div>
       <?php if ($role === "administrateur"): ?>
-      <div class="chart-box"><h3>Équipements par service</h3><canvas id="chartService"></canvas></div>
+      <div class="chart-box">
+        <h3>Équipements par service</h3>
+        <canvas id="chartService"></canvas>
+      </div>
       <?php endif; ?>
     </section>
     <?php endif; ?>
@@ -174,17 +192,69 @@
 
   </main>
 
+  <!-- ==================== PANNEAU DROIT (restructuré) ==================== -->
   <aside class="right-panel">
-    <div class="profile-card">
-      <div class="avatar"><?= strtoupper(substr($prenom, 0, 1) . substr($nom, 0, 1)) ?></div>
-      <h3><?= htmlspecialchars($prenom . " " . $nom) ?></h3>
-      <p class="badge-role-<?= $role ?>"><?= htmlspecialchars(ucfirst($role)) ?></p>
+
+    <div class="panel-block">
+      <h4 class="panel-title"><i class="bi bi-bar-chart"></i> Résumé</h4>
+      <div class="resume-list">
+        <div class="resume-row">
+          <span><?= $role === 'employe' ? 'Mes équipements' : 'Équipements' ?></span>
+          <strong><?= $resumeEquipements ?></strong>
+        </div>
+        <?php if ($role === "administrateur" || $role === "responsable"): ?>
+        <div class="resume-row">
+          <span>Employés</span>
+          <strong><?= $resumeEmployes ?></strong>
+        </div>
+        <?php endif; ?>
+        <div class="resume-row">
+          <span><?= $role === 'employe' ? 'Mes pannes ouvertes' : 'Pannes ouvertes' ?></span>
+          <strong><?= $resumePannesOuvertes ?></strong>
+        </div>
+        <div class="resume-row">
+          <span><?= $role === 'employe' ? 'Mes demandes' : 'Demandes' ?></span>
+          <strong><?= $resumeDemandes ?></strong>
+        </div>
+      </div>
     </div>
-    <div class="quick-stats">
-      <div class="quick-stat-row"><span>Connexion</span><strong>Aujourd'hui</strong></div>
-      <div class="quick-stat-row"><span>Dernière connexion</span><strong><?= $derniereConnexion ? date("d/m/Y", strtotime($derniereConnexion)) : "Première connexion" ?></strong></div>
-      <div class="quick-stat-row"><span>Rôle</span><strong><?= htmlspecialchars(ucfirst($role)) ?></strong></div>
+
+    <div class="panel-block">
+      <h4 class="panel-title"><i class="bi bi-bell"></i> Alertes importantes</h4>
+      <?php if (!empty($alertes)): ?>
+        <div class="alert-list">
+          <?php foreach ($alertes as $a): ?>
+            <div class="alert-row">
+              <span class="alert-dot dot-<?= $a['color'] ?>"></span>
+              <span><?= htmlspecialchars($a['text']) ?></span>
+            </div>
+          <?php endforeach; ?>
+        </div>
+        <a href="pannes.php" class="alert-link">Voir toutes →</a>
+      <?php else: ?>
+        <p class="alert-empty"><i class="bi bi-check-circle"></i> Aucune alerte pour le moment.</p>
+      <?php endif; ?>
     </div>
+
+    <div class="panel-block">
+      <h4 class="panel-title"><i class="bi bi-clock-history"></i> Connexion</h4>
+      <div class="quick-stats">
+        <div class="quick-stat-row"><span>Connexion</span><strong>Aujourd'hui</strong></div>
+        <div class="quick-stat-row">
+          <span>Dernière connexion</span>
+          <strong><?= $derniereConnexion ? date("d/m/Y à H:i", strtotime($derniereConnexion)) : "Première connexion" ?></strong>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel-block profile-block">
+      <div class="profile-card">
+        <div class="avatar"><?= strtoupper(substr($prenom, 0, 1) . substr($nom, 0, 1)) ?></div>
+        <h3><?= htmlspecialchars($prenom . " " . $nom) ?></h3>
+        <p class="badge-role-<?= $role ?>"><?= htmlspecialchars(ucfirst($role)) ?></p>
+      </div>
+    </div>
+
   </aside>
 
 </div>
@@ -194,10 +264,12 @@
     role: <?= json_encode($role) ?>,
     categories: { labels: <?= json_encode($labelsCategories) ?>, values: <?= json_encode($valeursCategories) ?> },
     mois: { labels: <?= json_encode($labelsMois) ?>, values: <?= json_encode($valeursMois) ?> },
-    services: { labels: <?= json_encode($labelsService) ?>, values: <?= json_encode($valeursService) ?> }
+    services: { labels: <?= json_encode($labelsService) ?>, values: <?= json_encode($valeursService) ?> },
+    etats: { labels: <?= json_encode($labelsEtat) ?>, values: <?= json_encode($valeursEtat) ?> }
   };
 </script>
 <script src="dashboard.js"></script>
 
 </body>
 </html>
+

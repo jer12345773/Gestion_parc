@@ -16,7 +16,6 @@ $derniereConnexion = $_SESSION["derniere_connexion"] ?? null;
 
 $pageActuelle = basename($_SERVER["PHP_SELF"]);
 
-// --- Périmètre du responsable (son service) ---
 $idServiceResponsable = null;
 if ($role === "responsable") {
     $stmt = $pdo->prepare("SELECT idService FROM Responsable WHERE idUtilisateur = :id");
@@ -24,69 +23,89 @@ if ($role === "responsable") {
     $idServiceResponsable = $stmt->fetchColumn();
 }
 
-// ==================== CARTES DE STATISTIQUES ====================
+// ==================== RÉSUMÉ (panneau droit) ====================
 if ($role === "administrateur") {
-    $nbEquipements = $pdo->query("SELECT COUNT(*) FROM Equipement")->fetchColumn();
-    $nbEmployes = $pdo->query("SELECT COUNT(*) FROM Employe")->fetchColumn();
-    $nbPannes = $pdo->query("SELECT COUNT(*) FROM Panne WHERE statut != 'Résolue'")->fetchColumn();
-    $nbAffectations = $pdo->query("SELECT COUNT(*) FROM Affectation WHERE statut = 'Active'")->fetchColumn();
-    $nbDemandes = $pdo->query("SELECT COUNT(*) FROM Demande WHERE statut != 'traitée'")->fetchColumn();
-    $nbServices = $pdo->query("SELECT COUNT(*) FROM Service")->fetchColumn();
-    $nbResponsables = $pdo->query("SELECT COUNT(*) FROM Responsable")->fetchColumn();
-    $nbCritiques = $pdo->query("SELECT COUNT(*) FROM Equipement WHERE etat IN ('En panne','Réformé')")->fetchColumn();
+    $resumeEquipements = $pdo->query("SELECT COUNT(*) FROM Equipement")->fetchColumn();
+    $resumeEmployes = $pdo->query("SELECT COUNT(*) FROM Employe")->fetchColumn();
+    $resumePannesOuvertes = $pdo->query("SELECT COUNT(*) FROM Panne WHERE statut != 'Résolue'")->fetchColumn();
+    $resumeDemandes = $pdo->query("SELECT COUNT(*) FROM Demande WHERE statut != 'traitée'")->fetchColumn();
 
 } elseif ($role === "responsable") {
     $stmt = $pdo->prepare("SELECT COUNT(*) FROM Equipement WHERE idService = :s");
-    $stmt->execute(["s" => $idServiceResponsable]); $nbEquipements = $stmt->fetchColumn();
+    $stmt->execute(["s" => $idServiceResponsable]); $resumeEquipements = $stmt->fetchColumn();
 
     $stmt = $pdo->prepare("SELECT COUNT(*) FROM Employe WHERE idService = :s");
-    $stmt->execute(["s" => $idServiceResponsable]); $nbEmployes = $stmt->fetchColumn();
+    $stmt->execute(["s" => $idServiceResponsable]); $resumeEmployes = $stmt->fetchColumn();
 
     $stmt = $pdo->prepare("SELECT COUNT(*) FROM Panne p JOIN Employe e ON e.matricule = p.matricule WHERE e.idService = :s AND p.statut != 'Résolue'");
-    $stmt->execute(["s" => $idServiceResponsable]); $nbPannes = $stmt->fetchColumn();
-
-    $stmt = $pdo->prepare("SELECT COUNT(*) FROM Affectation a JOIN Employe e ON e.matricule = a.matricule WHERE e.idService = :s AND a.statut = 'Active'");
-    $stmt->execute(["s" => $idServiceResponsable]); $nbAffectations = $stmt->fetchColumn();
+    $stmt->execute(["s" => $idServiceResponsable]); $resumePannesOuvertes = $stmt->fetchColumn();
 
     $stmt = $pdo->prepare("SELECT COUNT(*) FROM Demande d JOIN Employe e ON e.matricule = d.matricule WHERE e.idService = :s AND d.statut != 'traitée'");
-    $stmt->execute(["s" => $idServiceResponsable]); $nbDemandes = $stmt->fetchColumn();
-
-    $stmt = $pdo->prepare("SELECT COUNT(*) FROM Equipement WHERE idService = :s AND etat IN ('En panne','Réformé')");
-    $stmt->execute(["s" => $idServiceResponsable]); $nbCritiques = $stmt->fetchColumn();
+    $stmt->execute(["s" => $idServiceResponsable]); $resumeDemandes = $stmt->fetchColumn();
 
 } else { // employe
     $stmt = $pdo->prepare("SELECT COUNT(*) FROM Affectation WHERE matricule = :m AND statut = 'Active'");
-    $stmt->execute(["m" => $matricule]); $nbEquipements = $stmt->fetchColumn();
+    $stmt->execute(["m" => $matricule]); $resumeEquipements = $stmt->fetchColumn();
 
     $stmt = $pdo->prepare("SELECT COUNT(*) FROM Panne WHERE matricule = :m AND statut != 'Résolue'");
-    $stmt->execute(["m" => $matricule]); $nbPannes = $stmt->fetchColumn();
+    $stmt->execute(["m" => $matricule]); $resumePannesOuvertes = $stmt->fetchColumn();
 
     $stmt = $pdo->prepare("SELECT COUNT(*) FROM Demande WHERE matricule = :m AND statut != 'traitée'");
-    $stmt->execute(["m" => $matricule]); $nbDemandes = $stmt->fetchColumn();
+    $stmt->execute(["m" => $matricule]); $resumeDemandes = $stmt->fetchColumn();
 }
 
-// ==================== NOTIFICATIONS ====================
-$notifications = [];
+// ==================== CARTES DE STATISTIQUES (zone centrale) ====================
+$nbEquipements = $resumeEquipements;
+$nbPannes = $resumePannesOuvertes;
+$nbDemandes = $resumeDemandes;
+
+if ($role === "administrateur" || $role === "responsable") {
+    $nbEmployes = $resumeEmployes;
+
+    if ($role === "administrateur") {
+        $nbAffectations = $pdo->query("SELECT COUNT(*) FROM Affectation WHERE statut = 'Active'")->fetchColumn();
+        $nbServices = $pdo->query("SELECT COUNT(*) FROM Service")->fetchColumn();
+        $nbResponsables = $pdo->query("SELECT COUNT(*) FROM Responsable")->fetchColumn();
+    } else {
+        $stmt = $pdo->prepare("SELECT COUNT(*) FROM Affectation a JOIN Employe e ON e.matricule = a.matricule WHERE e.idService = :s AND a.statut = 'Active'");
+        $stmt->execute(["s" => $idServiceResponsable]); $nbAffectations = $stmt->fetchColumn();
+    }
+}
+
+// ==================== ALERTES IMPORTANTES ====================
 if ($role === "administrateur") {
-    $n = $pdo->query("SELECT COUNT(*) FROM Demande WHERE statut = 'Envoyée'")->fetchColumn();
-    if ($n > 0) $notifications[] = ["icon" => "bi-envelope", "text" => "$n nouvelle(s) demande(s)"];
-
-    $n = $pdo->query("SELECT COUNT(*) FROM Panne WHERE statut = 'Signalée'")->fetchColumn();
-    if ($n > 0) $notifications[] = ["icon" => "bi-exclamation-triangle text-red", "text" => "$n panne(s) critique(s)"];
-
-    $n = $pdo->query("SELECT COUNT(*) FROM Demande WHERE statut = 'En cours de traitement'")->fetchColumn();
-    if ($n > 0) $notifications[] = ["icon" => "bi-hourglass-split", "text" => "$n affectation(s) en attente"];
+    $pannesCritiques = $pdo->query("SELECT COUNT(*) FROM Panne WHERE statut = 'Signalée'")->fetchColumn();
+    $demandesUrgentes = $pdo->query("SELECT COUNT(*) FROM Demande WHERE statut = 'Envoyée'")->fetchColumn();
+    $equipementsHS = $pdo->query("SELECT COUNT(*) FROM Equipement WHERE etat = 'En panne'")->fetchColumn();
 
 } elseif ($role === "responsable") {
-    $stmt = $pdo->prepare("SELECT COUNT(*) FROM Demande WHERE idResponsable = :id AND statut = 'Envoyée'");
-    $stmt->execute(["id" => $idUtilisateur]); $n = $stmt->fetchColumn();
-    if ($n > 0) $notifications[] = ["icon" => "bi-envelope", "text" => "$n nouvelle(s) demande(s)"];
+    $stmt = $pdo->prepare("SELECT COUNT(*) FROM Panne p JOIN Employe e ON e.matricule = p.matricule WHERE e.idService = :s AND p.statut = 'Signalée'");
+    $stmt->execute(["s" => $idServiceResponsable]); $pannesCritiques = $stmt->fetchColumn();
 
-    $stmt = $pdo->prepare("SELECT COUNT(*) FROM Panne WHERE idResponsable = :id AND statut = 'Signalée'");
-    $stmt->execute(["id" => $idUtilisateur]); $n = $stmt->fetchColumn();
-    if ($n > 0) $notifications[] = ["icon" => "bi-exclamation-triangle text-red", "text" => "$n panne(s) critique(s)"];
+    $stmt = $pdo->prepare("SELECT COUNT(*) FROM Demande d JOIN Employe e ON e.matricule = d.matricule WHERE e.idService = :s AND d.statut = 'Envoyée'");
+    $stmt->execute(["s" => $idServiceResponsable]); $demandesUrgentes = $stmt->fetchColumn();
+
+    $stmt = $pdo->prepare("SELECT COUNT(*) FROM Equipement WHERE idService = :s AND etat = 'En panne'");
+    $stmt->execute(["s" => $idServiceResponsable]); $equipementsHS = $stmt->fetchColumn();
 
 } else {
+    $pannesCritiques = 0;
+    $demandesUrgentes = 0;
+    $equipementsHS = 0;
+}
+
+$alertes = [];
+if ($pannesCritiques > 0) $alertes[] = ["color" => "red", "icon" => "bi-exclamation-triangle-fill", "text" => "$pannesCritiques panne(s) critique(s)"];
+if ($demandesUrgentes > 0) $alertes[] = ["color" => "orange", "icon" => "bi-envelope-fill", "text" => "$demandesUrgentes demande(s) urgente(s)"];
+if ($equipementsHS > 0) $alertes[] = ["color" => "yellow", "icon" => "bi-tools", "text" => "$equipementsHS équipement(s) HS"];
+
+// ==================== NOTIFICATIONS (cloche du header) ====================
+$notifications = [];
+foreach ($alertes as $a) {
+    $iconClass = $a["color"] === "red" ? "bi-exclamation-triangle text-red" : $a["icon"];
+    $notifications[] = ["icon" => $iconClass, "text" => $a["text"]];
+}
+if ($role === "employe") {
     $stmt = $pdo->prepare("SELECT COUNT(*) FROM Demande WHERE matricule = :m AND statut = 'traitée'");
     $stmt->execute(["m" => $matricule]); $n = $stmt->fetchColumn();
     if ($n > 0) $notifications[] = ["icon" => "bi-check-circle", "text" => "$n demande(s) validée(s)"];
@@ -110,6 +129,8 @@ if ($role === "administrateur") {
          LEFT JOIN Equipement e ON e.idService = s.idService GROUP BY s.idService, s.nom"
     )->fetchAll(PDO::FETCH_ASSOC);
 
+    $parEtatRaw = $pdo->query("SELECT etat, COUNT(*) AS total FROM Equipement GROUP BY etat")->fetchAll(PDO::FETCH_ASSOC);
+
 } elseif ($role === "responsable") {
     $stmt = $pdo->prepare(
         "SELECT c.nom, COUNT(e.idEquipement) AS total FROM Categorie c
@@ -127,9 +148,14 @@ if ($role === "administrateur") {
     );
     $stmt->execute(["s" => $idServiceResponsable]);
     $parMois = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+    $stmt = $pdo->prepare("SELECT etat, COUNT(*) AS total FROM Equipement WHERE idService = :s GROUP BY etat");
+    $stmt->execute(["s" => $idServiceResponsable]);
+    $parEtatRaw = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
     $parService = [];
 } else {
-    $parCategorie = []; $parMois = []; $parService = [];
+    $parCategorie = []; $parMois = []; $parService = []; $parEtatRaw = [];
 }
 
 $labelsCategories = array_column($parCategorie, "nom");
@@ -138,6 +164,14 @@ $labelsMois = array_column($parMois, "mois");
 $valeursMois = array_column($parMois, "total");
 $labelsService = array_column($parService, "nom");
 $valeursService = array_column($parService, "total");
+
+// Équipements par état — ordre fixe pour un affichage cohérent
+$etatsOrdre = ["Disponible", "En service", "En panne", "Réformé"];
+$etatMap = array_column($parEtatRaw, "total", "etat");
+$labelsEtat = $etatsOrdre;
+$valeursEtat = array_map(function($e) use ($etatMap){
+    return (int)($etatMap[$e] ?? 0);
+}, $etatsOrdre);
 
 // ==================== ACTIVITÉS RÉCENTES ====================
 if ($role === "administrateur") {
@@ -214,7 +248,7 @@ $menuTop = ["icon" => "bi-speedometer2", "label" => "Tableau de bord", "url" => 
 
 $gestionItems = [];
 if ($role === "administrateur" || $role === "responsable") {
-    $gestionItems[] = ["icon" => "bi-laptop", "label" => "Équipements", "url" => "equipements.php"];
+    $gestionItems[] = ["icon" => "bi-laptop", "label" => "Équipements", "url" => "equipements/equipements.php"];
     if ($role === "administrateur") {
         $gestionItems[] = ["icon" => "bi-tags", "label" => "Catégories", "url" => "categories.php"];
         $gestionItems[] = ["icon" => "bi-diagram-3", "label" => "Services", "url" => "services.php"];
@@ -223,8 +257,10 @@ if ($role === "administrateur" || $role === "responsable") {
     if ($role === "administrateur") {
         $gestionItems[] = ["icon" => "bi-person-badge", "label" => "Responsables", "url" => "responsables.php"];
     }
+} else {
+    $gestionItems[] = ["icon" => "bi-laptop", "label" => "Mes équipements", "url" => "equipements/equipements.php"];
 }
-if (!empty($gestionItems)) $menuGroups[] = ["label" => "Gestion", "items" => $gestionItems];
+$menuGroups[] = ["label" => "Gestion", "items" => $gestionItems];
 
 $suiviItems = [];
 if ($role === "administrateur" || $role === "responsable") {
@@ -232,12 +268,11 @@ if ($role === "administrateur" || $role === "responsable") {
 }
 $suiviItems[] = ["icon" => "bi-envelope", "label" => "Demandes", "url" => "demandes.php"];
 $suiviItems[] = ["icon" => "bi-exclamation-triangle", "label" => "Pannes", "url" => "pannes.php"];
-if (!empty($suiviItems)) $menuGroups[] = ["label" => "Suivi", "items" => $suiviItems];
+$menuGroups[] = ["label" => "Suivi", "items" => $suiviItems];
 
-$adminItems = [];
 if ($role === "administrateur") {
-    $adminItems[] = ["icon" => "bi-person-plus", "label" => "Utilisateurs", "url" => "../utilisateur/ajouter_utilisateur.html"];
-    $adminItems[] = ["icon" => "bi-shield-lock", "label" => "Administrateurs", "url" => "administrateurs.php"];
+    $menuGroups[] = ["label" => "Administration", "items" => [
+        ["icon" => "bi-person-plus", "label" => "Utilisateurs", "url" => "../utilisateur/ajouter_utilisateur.html"],
+        ["icon" => "bi-shield-lock", "label" => "Administrateurs", "url" => "administrateurs.php"],
+    ]];
 }
-if (!empty($adminItems)) $menuGroups[] = ["label" => "Administration", "items" => $adminItems];
-
