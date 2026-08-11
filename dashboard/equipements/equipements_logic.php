@@ -87,7 +87,7 @@ $menuGroups[] = ["label" => "Suivi", "items" => $suiviItems];
 
 if ($role === "administrateur") {
     $menuGroups[] = ["label" => "Administration", "items" => [
-        ["icon" => "bi-person-plus", "label" => "Utilisateurs", "url" => "../../utilisateur/ajouter_utilisateur.html"],
+        ["icon" => "bi-person-plus", "label" => "Utilisateurs", "url" => "../utilisateur.php"],
         ["icon" => "bi-shield-lock", "label" => "Administrateurs", "url" => "../administrateurs.php"],
     ]];
 }

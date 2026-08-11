@@ -1,3 +1,4 @@
+
 <?php require_once "equipements_logic.php"; ?>
 <!DOCTYPE html>
 <html lang="fr">
@@ -90,10 +91,8 @@
       <a href="../../login/deconnexion.php" class="nav-item logout"><i class="bi bi-box-arrow-right"></i> Déconnexion</a>
     </nav>
   </aside>
+<main class="content">
 
-  <main class="content">
-
-    <!-- ==================== EN-TÊTE DE PAGE ==================== -->
     <div class="page-header">
       <h1>Gestion des équipements</h1>
       <div class="page-header-actions">
@@ -104,46 +103,17 @@
       </div>
     </div>
 
-    <!-- ==================== CARTES STATISTIQUES ==================== -->
-    <section class="stat-cards" id="statCards">
-      <div class="stat-card blue">
-        <i class="bi bi-collection"></i>
-        <div><span class="stat-value" id="statTotal">—</span><span class="stat-label">Total équipements</span></div>
-      </div>
-      <div class="stat-card green">
-        <i class="bi bi-check-circle"></i>
-        <div><span class="stat-value" id="statDisponible">—</span><span class="stat-label">Disponibles</span></div>
-      </div>
-      <div class="stat-card indigo">
-        <i class="bi bi-plug"></i>
-        <div><span class="stat-value" id="statService">—</span><span class="stat-label">En service</span></div>
-      </div>
-      <div class="stat-card red">
-        <i class="bi bi-tools"></i>
-        <div><span class="stat-value" id="statPanne">—</span><span class="stat-label">En panne</span></div>
-      </div>
-      <div class="stat-card grey">
-        <i class="bi bi-archive"></i>
-        <div><span class="stat-value" id="statReforme">—</span><span class="stat-label">Réformés</span></div>
-      </div>
-    </section>
-
-    <!-- ==================== ÉTIQUETTES PAR CATÉGORIE ==================== -->
-    <section class="tags-section">
-      <h3>Répartition par catégorie</h3>
-      <div class="tags-wrapper" id="categoryTags">
-        <span class="tag-loading">Chargement...</span>
-      </div>
-    </section>
-
-    <!-- ==================== BARRE DE RECHERCHE + FILTRES ==================== -->
-    <section class="search-filters" id="filtersPanel">
+    <!-- Barre de recherche -->
+    <section class="search-bar-section">
       <div class="search-bar">
         <i class="bi bi-search"></i>
         <input type="text" id="searchInput" placeholder="Rechercher par identifiant, marque, modèle, catégorie, service, état...">
       </div>
+    </section>
 
-      <div class="filters-grid" id="filtersGrid" style="display:none;">
+    <!-- Filtres (masqués par défaut, affichés au clic sur le bouton Filtres) -->
+    <section class="search-filters" id="filtersPanel" style="display:none;">
+      <div class="filters-grid">
         <div class="filter-item">
           <label>Catégorie</label>
           <select id="filterCategorie"><option value="">Toutes</option></select>
@@ -164,6 +134,7 @@
             <option value="Réformé">Réformé</option>
           </select>
         </div>
+        <?php if ($role === "administrateur" || $role === "responsable"): ?>
         <div class="filter-item">
           <label>Date d'achat</label>
           <input type="date" id="filterDateAchat">
@@ -176,13 +147,14 @@
             <option value="hors">Hors garantie</option>
           </select>
         </div>
+        <?php endif; ?>
         <div class="filter-item filter-reset">
           <button class="btn-secondary" id="resetFiltersBtn"><i class="bi bi-x-circle"></i> Réinitialiser</button>
         </div>
       </div>
     </section>
 
-    <!-- ==================== TABLEAU ==================== -->
+    <!-- Tableau -->
     <section class="table-wrapper">
       <table class="data-table">
         <thead>
@@ -203,8 +175,58 @@
       </table>
     </section>
 
-    <!-- ==================== PAGINATION ==================== -->
     <div class="pagination" id="pagination"></div>
+
+    <!-- Répartition par catégorie -->
+    <section class="repartition-block">
+      <h3>Répartition par catégorie</h3>
+      <div class="tags-wrapper" id="categoryTags">
+        <span class="tag-loading">Chargement...</span>
+      </div>
+    </section>
+
+    <!-- Répartition par service (admin uniquement) -->
+    <?php if ($role === "administrateur"): ?>
+    <section class="repartition-block">
+      <h3>Répartition par service</h3>
+      <div class="tags-wrapper" id="serviceTags">
+        <span class="tag-loading">Chargement...</span>
+      </div>
+    </section>
+    <?php endif; ?>
+
+    <!-- Résumé (visible pour responsable et administrateur uniquement) -->
+    <?php if ($role === "administrateur" || $role === "responsable"): ?>
+    <section class="resume-block">
+      <h3><i class="bi bi-bar-chart"></i> Résumé</h3>
+      <div class="resume-grid">
+        <div class="resume-item">
+          <span class="resume-label">Total équipements</span>
+          <span class="resume-value" id="statTotal">—</span>
+        </div>
+        <div class="resume-item">
+          <span class="resume-label">Équipements disponibles</span>
+          <span class="resume-value" id="statDisponible">—</span>
+        </div>
+        <div class="resume-item">
+          <span class="resume-label">Équipements en panne</span>
+          <span class="resume-value" id="statPanne">—</span>
+        </div>
+        <div class="resume-item">
+          <span class="resume-label">Équipements en service</span>
+          <span class="resume-value" id="statService">—</span>
+        </div>
+        <div class="resume-item">
+          <span class="resume-label">Équipements hors service</span>
+          <span class="resume-value" id="statHorsService">—</span>
+        </div>
+        <div class="resume-item">
+          <span class="resume-label">Équipements réformés</span>
+          <span class="resume-value" id="statReforme">—</span>
+        </div>
+      </div>
+    </section>
+    <?php endif; ?>
 
   </main>
 </div>

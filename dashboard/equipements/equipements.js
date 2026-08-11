@@ -3,18 +3,24 @@ let servicesMeta = [];
 let employesMeta = [];
 let currentPage = 1;
 let currentFilters = {};
+let currentAbortController = null;
 const ITEMS_PER_PAGE = 10;
 
 document.addEventListener('DOMContentLoaded', function () {
   chargerMeta();
-  chargerStats();
-  chargerTagsCategories();
+  if (window.userRole !== 'employe') {
+    chargerStats();
+  }
+  chargerTagsRepartition();
   chargerEquipements();
 
-  document.getElementById('toggleFiltersBtn').addEventListener('click', function () {
-    const grid = document.getElementById('filtersGrid');
-    grid.style.display = grid.style.display === 'none' ? 'grid' : 'none';
-  });
+  const toggleBtn = document.getElementById('toggleFiltersBtn');
+  if (toggleBtn) {
+    toggleBtn.addEventListener('click', function () {
+      const panel = document.getElementById('filtersPanel');
+      panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+    });
+  }
 
   const addBtn = document.getElementById('openAddModalBtn');
   if (addBtn) addBtn.addEventListener('click', () => ouvrirModalAjout());
@@ -24,7 +30,7 @@ document.addEventListener('DOMContentLoaded', function () {
   document.getElementById('closeAffecterModalBtn').addEventListener('click', () => fermerModal('affecterModalOverlay'));
   document.getElementById('closePanneModalBtn').addEventListener('click', () => fermerModal('panneModalOverlay'));
 
-  [['modalOverlay'], ['detailsModalOverlay'], ['affecterModalOverlay'], ['panneModalOverlay']].forEach(([id]) => {
+  ['modalOverlay', 'detailsModalOverlay', 'affecterModalOverlay', 'panneModalOverlay'].forEach(id => {
     document.getElementById(id).addEventListener('click', function (e) {
       if (e.target === this) fermerModal(id);
     });
@@ -33,7 +39,9 @@ document.addEventListener('DOMContentLoaded', function () {
   document.getElementById('equipementForm').addEventListener('submit', enregistrerEquipement);
   document.getElementById('affecterForm').addEventListener('submit', envoyerAffectation);
   document.getElementById('panneForm').addEventListener('submit', envoyerPanne);
-  document.getElementById('resetFiltersBtn').addEventListener('click', reinitialiserFiltres);
+
+  const resetBtn = document.getElementById('resetFiltersBtn');
+  if (resetBtn) resetBtn.addEventListener('click', reinitialiserFiltres);
 
   let searchTimeout;
   document.getElementById('searchInput').addEventListener('input', function () {
@@ -72,7 +80,7 @@ async function chargerMeta() {
 
     document.getElementById('idCategorie').innerHTML = categoriesMeta.map(c => `<option value="${c.idCategorie}">${c.nom}</option>`).join('');
     const filterCat = document.getElementById('filterCategorie');
-    categoriesMeta.forEach(c => filterCat.insertAdjacentHTML('beforeend', `<option value="${c.idCategorie}">${c.nom}</option>`));
+    if (filterCat) categoriesMeta.forEach(c => filterCat.insertAdjacentHTML('beforeend', `<option value="${c.idCategorie}">${c.nom}</option>`));
 
     const idServiceSelect = document.getElementById('idService');
     if (idServiceSelect) idServiceSelect.innerHTML = servicesMeta.map(s => `<option value="${s.idService}">${s.nom}</option>`).join('');
@@ -90,28 +98,41 @@ async function chargerStats() {
     const res = await fetch('equipements_api.php?action=stats');
     const data = await res.json();
     if (!data.success) return;
-    document.getElementById('statTotal').textContent = data.stats.total;
+    const total = document.getElementById('statTotal');
+    if (!total) return;
+    total.textContent = data.stats.total;
     document.getElementById('statDisponible').textContent = data.stats.disponible;
     document.getElementById('statService').textContent = data.stats.enService;
     document.getElementById('statPanne').textContent = data.stats.enPanne;
     document.getElementById('statReforme').textContent = data.stats.reforme;
+    document.getElementById('statHorsService').textContent = data.stats.enPanne + data.stats.reforme;
   } catch (err) { console.error(err); }
 }
 
-async function chargerTagsCategories() {
-  const wrapper = document.getElementById('categoryTags');
+async function chargerTagsRepartition() {
+  const catWrapper = document.getElementById('categoryTags');
+  const svcWrapper = document.getElementById('serviceTags');
+
   try {
     const res = await fetch('equipements_api.php?action=tags');
     const data = await res.json();
-    if (!data.success || data.tags.length === 0) {
-      wrapper.innerHTML = '<span class="tag-loading">Aucune catégorie.</span>';
+
+    if (!data.success) {
+      catWrapper.innerHTML = '<span class="tag-loading">Erreur de chargement.</span>';
       return;
     }
-    wrapper.innerHTML = data.tags.map(t => `
-      <span class="category-tag">${escapeHtml(t.nom)} <span class="tag-count">${t.total}</span></span>
-    `).join('');
+
+    catWrapper.innerHTML = data.categories.length
+      ? data.categories.map(t => `<span class="category-tag">${escapeHtml(t.nom)} <span class="tag-count">${t.total}</span></span>`).join('')
+      : '<span class="tag-loading">Aucune catégorie.</span>';
+
+    if (svcWrapper) {
+      svcWrapper.innerHTML = (data.services && data.services.length)
+        ? data.services.map(t => `<span class="category-tag">${escapeHtml(t.nom)} <span class="tag-count">${t.total}</span></span>`).join('')
+        : '<span class="tag-loading">Aucun service.</span>';
+    }
   } catch (err) {
-    wrapper.innerHTML = '<span class="tag-loading">Erreur de chargement.</span>';
+    catWrapper.innerHTML = '<span class="tag-loading">Erreur de chargement.</span>';
   }
 }
 
@@ -120,11 +141,14 @@ async function chargerEquipements() {
   const colspan = window.userRole === 'administrateur' ? 8 : 7;
   tbody.innerHTML = `<tr><td colspan="${colspan}" class="loading">Chargement...</td></tr>`;
 
+  if (currentAbortController) currentAbortController.abort();
+  currentAbortController = new AbortController();
+
   const params = new URLSearchParams({ action: 'list', page: currentPage, limit: ITEMS_PER_PAGE });
   Object.entries(currentFilters).forEach(([k, v]) => { if (v) params.set(k, v); });
 
   try {
-    const res = await fetch('equipements_api.php?' + params.toString());
+    const res = await fetch('equipements_api.php?' + params.toString(), { signal: currentAbortController.signal });
     const data = await res.json();
 
     if (!data.success) {
@@ -143,6 +167,7 @@ async function chargerEquipements() {
     renderPagination(data.total, data.page);
 
   } catch (err) {
+    if (err.name === 'AbortError') return;
     tbody.innerHTML = `<tr><td colspan="${colspan}" class="empty-row">Erreur de chargement.</td></tr>`;
   }
 }
@@ -228,7 +253,6 @@ function reinitialiserFiltres() {
   chargerEquipements();
 }
 
-// ---- Modal Ajout / Édition ----
 function ouvrirModalAjout() {
   document.getElementById('equipementForm').reset();
   document.getElementById('idEquipement').value = '';
@@ -274,14 +298,13 @@ async function enregistrerEquipement(e) {
     }
     fermerModal('modalOverlay');
     chargerEquipements();
-    chargerStats();
-    chargerTagsCategories();
+    if (window.userRole !== 'employe') chargerStats();
+    chargerTagsRepartition();
   } catch (err) {
     document.getElementById('formError').textContent = "Erreur de communication avec le serveur.";
   }
 }
 
-// ---- Détails ----
 async function ouvrirDetails(id) {
   document.getElementById('detailsModalOverlay').classList.add('open');
   document.getElementById('detailsContent').innerHTML = '<p class="loading">Chargement...</p>';
@@ -323,7 +346,6 @@ async function ouvrirDetails(id) {
   }
 }
 
-// ---- Affecter ----
 function ouvrirAffecter(id) {
   document.getElementById('affecterForm').reset();
   document.getElementById('affecterIdEquipement').value = id;
@@ -355,7 +377,6 @@ async function envoyerAffectation(e) {
   }
 }
 
-// ---- Réformer ----
 async function reformerEquipement(id) {
   if (!confirm('Marquer cet équipement comme réformé ?')) return;
   try {
@@ -371,7 +392,6 @@ async function reformerEquipement(id) {
   } catch (err) { alert("Erreur de communication avec le serveur."); }
 }
 
-// ---- Résoudre panne ----
 async function resoudrePanne(id) {
   if (!confirm('Marquer la panne de cet équipement comme résolue ?')) return;
   try {
@@ -387,7 +407,6 @@ async function resoudrePanne(id) {
   } catch (err) { alert("Erreur de communication avec le serveur."); }
 }
 
-// ---- Déclarer panne (employé) ----
 function ouvrirDeclarerPanne(id) {
   document.getElementById('panneModalTitle').textContent = 'Déclarer une panne';
   document.getElementById('panneForm').reset();
@@ -424,7 +443,6 @@ async function envoyerPanne(e) {
   }
 }
 
-// ---- Suppression ----
 async function supprimerEquipement(id) {
   if (!confirm('Supprimer définitivement cet équipement ?')) return;
   try {
@@ -437,7 +455,7 @@ async function supprimerEquipement(id) {
     if (!data.success) { alert(data.message); return; }
     chargerEquipements();
     chargerStats();
-    chargerTagsCategories();
+    chargerTagsRepartition();
   } catch (err) { alert("Erreur de communication avec le serveur."); }
 }
 

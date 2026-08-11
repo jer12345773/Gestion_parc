@@ -1,0 +1,269 @@
+/*utilisateurs.js*/
+let allUsers = [];
+let searchTerm = "";
+let roleFilter = "";
+
+document.addEventListener('DOMContentLoaded', function () {
+  chargerUtilisateurs();
+document.getElementById('openAddModalBtn').addEventListener('click', ouvrirAjout);
+  document.getElementById('closeAddModalBtn').addEventListener('click', () => fermerModal('addModalOverlay'));
+  document.getElementById('addModalOverlay').addEventListener('click', function (e) {
+    if (e.target === this) fermerModal('addModalOverlay');
+  });
+  document.getElementById('addForm').addEventListener('submit', enregistrerAjout);
+  document.getElementById('addRole').addEventListener('change', function () {
+    const role = this.value;
+    document.getElementById('addServiceGroup').style.display = (role === 'responsable' || role === 'employe') ? 'block' : 'none';
+    document.getElementById('addMatriculeGroup').style.display = (role === 'employe') ? 'block' : 'none';
+  });
+  document.getElementById('closeDetailsModalBtn').addEventListener('click', () => fermerModal('detailsModalOverlay'));
+  document.getElementById('closeEditModalBtn').addEventListener('click', () => fermerModal('editModalOverlay'));
+
+  ['detailsModalOverlay', 'editModalOverlay'].forEach(id => {
+    document.getElementById(id).addEventListener('click', function (e) {
+      if (e.target === this) fermerModal(id);
+    });
+  });
+
+  document.getElementById('editForm').addEventListener('submit', enregistrerModification);
+
+  let t;
+  document.getElementById('searchInput').addEventListener('input', function () {
+    clearTimeout(t);
+    t = setTimeout(() => { searchTerm = this.value.toLowerCase(); afficherTableau(); }, 250);
+  });
+
+  document.getElementById('filterRole').addEventListener('change', function () {
+    roleFilter = this.value;
+    afficherTableau();
+  });
+});
+
+function fermerModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+async function chargerUtilisateurs() {
+  const tbody = document.getElementById('usersTableBody');
+  tbody.innerHTML = '<tr><td colspan="7" class="loading">Chargement...</td></tr>';
+
+  try {
+    const res = await fetch('utilisateurs_api.php?action=list');
+    const data = await res.json();
+    if (!data.success) {
+      tbody.innerHTML = `<tr><td colspan="7" class="empty-row">${data.message}</td></tr>`;
+      return;
+    }
+    allUsers = data.users;
+    afficherTableau();
+    afficherResume(data.users);
+  } catch (err) {
+    tbody.innerHTML = '<tr><td colspan="7" class="empty-row">Erreur de chargement.</td></tr>';
+  }
+}
+
+function afficherTableau() {
+  const tbody = document.getElementById('usersTableBody');
+  let liste = allUsers;
+
+  if (roleFilter) liste = liste.filter(u => u.role === roleFilter);
+  if (searchTerm) {
+    liste = liste.filter(u =>
+      u.nom.toLowerCase().includes(searchTerm) ||
+      u.prenom.toLowerCase().includes(searchTerm) ||
+      u.email.toLowerCase().includes(searchTerm)
+    );
+  }
+
+  if (liste.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="7" class="empty-row">Aucun utilisateur trouvé.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = liste.map(u => `
+    <tr>
+      <td>#${u.idUtilisateur}</td>
+      <td>${escapeHtml(u.nom)}</td>
+      <td>${escapeHtml(u.prenom)}</td>
+      <td>${escapeHtml(u.email)}</td>
+      <td>${escapeHtml(u.telephone || '—')}</td>
+      <td><span class="role-badge role-${u.role}">${escapeHtml(capitalize(u.role))}</span></td>
+      <td>
+        <div class="actions-cell">
+          <button class="action-btn action-view" data-id="${u.idUtilisateur}" title="Voir"><i class="bi bi-eye"></i></button>
+          <button class="action-btn action-edit" data-id="${u.idUtilisateur}" title="Modifier"><i class="bi bi-pencil"></i></button>
+          <button class="action-btn action-delete" data-id="${u.idUtilisateur}" title="Supprimer"><i class="bi bi-trash"></i></button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+
+  document.querySelectorAll('.action-view').forEach(b => b.addEventListener('click', () => ouvrirDetails(b.dataset.id)));
+  document.querySelectorAll('.action-edit').forEach(b => b.addEventListener('click', () => ouvrirModification(b.dataset.id)));
+  document.querySelectorAll('.action-delete').forEach(b => b.addEventListener('click', () => supprimerUtilisateur(b.dataset.id)));
+}
+
+function afficherResume(users) {
+  document.getElementById('statTotal').textContent = users.length;
+  document.getElementById('statAdmin').textContent = users.filter(u => u.role === 'administrateur').length;
+  document.getElementById('statResp').textContent = users.filter(u => u.role === 'responsable').length;
+  document.getElementById('statEmp').textContent = users.filter(u => u.role === 'employe').length;
+}
+
+async function ouvrirDetails(id) {
+  document.getElementById('detailsModalOverlay').classList.add('open');
+  document.getElementById('detailsContent').innerHTML = '<p class="loading">Chargement...</p>';
+
+  try {
+    const res = await fetch('utilisateurs_api.php?action=details&id=' + id);
+    const data = await res.json();
+    if (!data.success) {
+      document.getElementById('detailsContent').innerHTML = `<p class="empty-row">${data.message}</p>`;
+      return;
+    }
+    const u = data.user;
+    document.getElementById('detailsTitle').textContent = u.prenom + ' ' + u.nom;
+
+    let extra = '';
+    if (u.role === 'employe') {
+      extra = `
+        <div class="details-item"><span>Matricule</span><span>${escapeHtml(u.matricule || '—')}</span></div>
+        <div class="details-item"><span>Service</span><span>${escapeHtml(u.serviceNom || '—')}</span></div>
+      `;
+    } else if (u.role === 'responsable') {
+      extra = `<div class="details-item"><span>Service</span><span>${escapeHtml(u.serviceNom || '—')}</span></div>`;
+    }
+
+    document.getElementById('detailsContent').innerHTML = `
+      <div class="details-grid">
+        <div class="details-item"><span>Email</span><span>${escapeHtml(u.email)}</span></div>
+        <div class="details-item"><span>Téléphone</span><span>${escapeHtml(u.telephone || '—')}</span></div>
+        <div class="details-item"><span>Rôle</span><span>${escapeHtml(capitalize(u.role))}</span></div>
+        ${extra}
+      </div>
+    `;
+  } catch (err) {
+    document.getElementById('detailsContent').innerHTML = '<p class="empty-row">Erreur de chargement.</p>';
+  }
+}
+
+function ouvrirModification(id) {
+  const u = allUsers.find(x => String(x.idUtilisateur) === String(id));
+  if (!u) return;
+  document.getElementById('editError').textContent = '';
+  document.getElementById('editId').value = u.idUtilisateur;
+  document.getElementById('editNom').value = u.nom;
+  document.getElementById('editPrenom').value = u.prenom;
+  document.getElementById('editEmail').value = u.email;
+  document.getElementById('editTelephone').value = u.telephone || '';
+  document.getElementById('editModalOverlay').classList.add('open');
+}
+
+async function enregistrerModification(e) {
+  e.preventDefault();
+  const formData = new FormData(e.target);
+  const payload = Object.fromEntries(formData.entries());
+
+  try {
+    const res = await fetch('utilisateurs_api.php', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...payload, action: 'update' })
+    });
+    const data = await res.json();
+    if (!data.success) {
+      document.getElementById('editError').textContent = data.message;
+      return;
+    }
+    fermerModal('editModalOverlay');
+    
+    chargerUtilisateurs();
+  } catch (err) {
+    document.getElementById('editError').textContent = "Erreur de communication avec le serveur.";
+  }
+}
+
+async function supprimerUtilisateur(id) {
+  const u = allUsers.find(x => String(x.idUtilisateur) === String(id));
+  if (u && String(id) === String(window.currentUserId)) {
+    alert("Vous ne pouvez pas supprimer votre propre compte.");
+    return;
+  }
+  if (!confirm('Supprimer définitivement cet utilisateur ?')) return;
+
+  try {
+    const res = await fetch('utilisateurs_api.php', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'delete', idUtilisateur: id })
+    });
+    const data = await res.json();
+    if (!data.success) { alert(data.message); return; }
+    chargerUtilisateurs();
+  } catch (err) {
+    alert("Erreur de communication avec le serveur.");
+  }
+}
+
+function capitalize(str) {
+  return str.charAt(0).toUpperCase() + str.slice(1);
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str ?? '';
+  return div.innerHTML;
+}
+
+let servicesLoaded = false;
+
+async function ouvrirAjout() {
+  document.getElementById('addForm').reset();
+  document.getElementById('addError').textContent = '';
+  document.getElementById('addServiceGroup').style.display = 'none';
+  document.getElementById('addMatriculeGroup').style.display = 'none';
+
+  if (!servicesLoaded) {
+    try {
+      const res = await fetch('utilisateurs_api.php?action=services');
+      const data = await res.json();
+      if (data.success) {
+        const select = document.getElementById('addService');
+        data.services.forEach(s => {
+          const opt = document.createElement('option');
+          opt.value = s.idService;
+          opt.textContent = s.nom;
+          select.appendChild(opt);
+        });
+        servicesLoaded = true;
+      }
+    } catch (err) {
+      document.getElementById('addError').textContent = "Impossible de charger les services.";
+    }
+  }
+
+  document.getElementById('addModalOverlay').classList.add('open');
+}
+
+async function enregistrerAjout(e) {
+  e.preventDefault();
+  const formData = new FormData(e.target);
+  const payload = Object.fromEntries(formData.entries());
+
+  try {
+    const res = await fetch('utilisateurs_api.php', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...payload, action: 'create' })
+    });
+    const data = await res.json();
+    if (!data.success) {
+      document.getElementById('addError').textContent = data.message;
+      return;
+    }
+    fermerModal('addModalOverlay');
+    chargerUtilisateurs();
+  } catch (err) {
+    document.getElementById('addError').textContent = "Erreur de communication avec le serveur.";
+  }
+}
