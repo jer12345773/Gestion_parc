@@ -1,6 +1,7 @@
 let allAffectations = [];
 let equipementsMeta = [];
 let employesMeta = [];
+let servicesMeta = [];
 let currentPage = 1;
 let searchTerm = "";
 let statutFilter = "";
@@ -23,6 +24,13 @@ document.addEventListener('DOMContentLoaded', function () {
 
   document.getElementById('addForm').addEventListener('submit', creerAffectation);
   document.getElementById('terminerForm').addEventListener('submit', terminerAffectation);
+
+  const addServiceSelect = document.getElementById('addService');
+  if (addServiceSelect) {
+    addServiceSelect.addEventListener('change', function () {
+      remplirEmployesParService(this.value);
+    });
+  }
 
   let t;
   document.getElementById('searchInput').addEventListener('input', function () {
@@ -53,15 +61,34 @@ async function chargerMeta() {
     if (!data.success) return;
     equipementsMeta = data.equipements;
     employesMeta = data.employes;
+    servicesMeta = data.services || [];
 
     document.getElementById('addEquipement').innerHTML =
       '<option value="">-- Choisir un équipement --</option>' +
-      equipementsMeta.map(e => `<option value="${e.idEquipement}">${escapeHtml(e.marque + ' ' + e.modele)}</option>`).join('');
+      equipementsMeta.map(e => `<option value="${e.idEquipement}" data-service="${e.idService || ''}">${escapeHtml(e.marque + ' ' + e.modele)}</option>`).join('');
+
+    const addServiceSelect = document.getElementById('addService');
+    if (addServiceSelect) {
+      addServiceSelect.innerHTML =
+        '<option value="">-- Ne pas changer --</option>' +
+        servicesMeta.map(s => `<option value="${s.idService}">${escapeHtml(s.nom)}</option>`).join('');
+    }
 
     document.getElementById('addEmploye').innerHTML =
       '<option value="">-- Choisir un employé --</option>' +
-      employesMeta.map(e => `<option value="${e.matricule}">${escapeHtml(e.prenom + ' ' + e.nom)} (${escapeHtml(e.matricule)})</option>`).join('');
+      employesMeta.map(e => `<option value="${e.matricule}" data-service="${e.idService || ''}">${escapeHtml(e.prenom + ' ' + e.nom)} (${escapeHtml(e.matricule)})</option>`).join('');
   } catch (err) { console.error(err); }
+}
+
+function remplirEmployesParService(idService) {
+  const select = document.getElementById('addEmploye');
+  const liste = idService
+    ? employesMeta.filter(e => String(e.idService) === String(idService))
+    : employesMeta;
+
+  select.innerHTML =
+    '<option value="">-- Choisir un employé --</option>' +
+    liste.map(e => `<option value="${e.matricule}">${escapeHtml(e.prenom + ' ' + e.nom)} (${escapeHtml(e.matricule)})</option>`).join('');
 }
 
 async function chargerAffectations() {
@@ -156,6 +183,7 @@ function ouvrirModalAjout() {
   document.getElementById('addForm').reset();
   document.getElementById('addError').textContent = '';
   document.getElementById('addDate').value = new Date().toISOString().split('T')[0];
+  remplirEmployesParService(null);
   document.getElementById('addModalOverlay').classList.add('open');
 }
 

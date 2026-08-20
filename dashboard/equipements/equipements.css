@@ -474,3 +474,11 @@ body[data-role="employe"] .equip-layout {
   grid-template-columns: 240px 600px 280px;
 }
 
+body[data-role="employe"] .layout {
+  grid-template-columns: 240px 1fr;
+}
+
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 70px 1fr; }
+  .equip-summary-panel { display: none; }
+}

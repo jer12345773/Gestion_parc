@@ -328,7 +328,27 @@ if ($method === "POST") {
             echo json_encode(["success" => false, "message" => "Veuillez choisir un employé."]); exit;
         }
 
-        // Termine l'ancienne affectation active si elle existe
+        // Vérifie que l'équipement n'a pas déjà une affectation active
+        $checkActive = $pdo->prepare("SELECT COUNT(*) FROM Affectation WHERE idEquipement = :id AND statut = 'Active'");
+        $checkActive->execute(["id" => $id]);
+        if ($checkActive->fetchColumn() > 0) {
+            echo json_encode(["success" => false, "message" => "Cet équipement a déjà une affectation active."]); exit;
+        }
+
+        // Vérifie que l'employé appartient bien au même service que l'équipement
+        $checkEqService = $pdo->prepare("SELECT idService FROM Equipement WHERE idEquipement = :id");
+        $checkEqService->execute(["id" => $id]);
+        $idServiceEquipement = $checkEqService->fetchColumn();
+
+        $checkEmpService = $pdo->prepare("SELECT idService FROM Employe WHERE matricule = :m");
+        $checkEmpService->execute(["m" => $matriculeCible]);
+        $idServiceEmploye = $checkEmpService->fetchColumn();
+
+        if ($idServiceEquipement != $idServiceEmploye) {
+            echo json_encode(["success" => false, "message" => "L'employé doit appartenir au même service que l'équipement."]); exit;
+        }
+
+        // Termine l'ancienne affectation active si elle existe (sécurité supplémentaire)
         $pdo->prepare(
             "UPDATE Affectation SET statut = 'Terminée', dateRetour = CURDATE()
              WHERE idEquipement = :id AND statut = 'Active'"

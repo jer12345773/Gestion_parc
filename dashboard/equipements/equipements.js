@@ -88,10 +88,12 @@ async function chargerMeta() {
     const filterService = document.getElementById('filterService');
     if (filterService) servicesMeta.forEach(s => filterService.insertAdjacentHTML('beforeend', `<option value="${s.idService}">${s.nom}</option>`));
 
-    const affecterSelect = document.getElementById('affecterMatricule');
-    if (affecterSelect) affecterSelect.innerHTML = employesMeta.map(e => `<option value="${e.matricule}">${e.prenom} ${e.nom} (${e.matricule})</option>`).join('');
+    const affecterServiceSelect = document.getElementById('affecterServiceSelect');
+    if (affecterServiceSelect) affecterServiceSelect.innerHTML = servicesMeta.map(s => `<option value="${s.idService}">${s.nom}</option>`).join('');
+    // affecterMatricule n'est plus rempli ici — il est rempli dynamiquement dans ouvrirAffecter()
   } catch (err) { console.error(err); }
 }
+
 
 async function chargerStats() {
   try {
@@ -112,19 +114,22 @@ async function chargerStats() {
 async function chargerTagsRepartition() {
   const catWrapper = document.getElementById('categoryTags');
   const svcWrapper = document.getElementById('serviceTags');
+  if (!catWrapper && !svcWrapper) return;
 
   try {
     const res = await fetch('equipements_api.php?action=tags');
     const data = await res.json();
 
     if (!data.success) {
-      catWrapper.innerHTML = '<span class="tag-loading">Erreur de chargement.</span>';
+      if (catWrapper) catWrapper.innerHTML = '<span class="tag-loading">Erreur de chargement.</span>';
       return;
     }
 
-    catWrapper.innerHTML = data.categories.length
-      ? data.categories.map(t => `<span class="category-tag">${escapeHtml(t.nom)} <span class="tag-count">${t.total}</span></span>`).join('')
-      : '<span class="tag-loading">Aucune catégorie.</span>';
+    if (catWrapper) {
+      catWrapper.innerHTML = data.categories.length
+        ? data.categories.map(t => `<span class="category-tag">${escapeHtml(t.nom)} <span class="tag-count">${t.total}</span></span>`).join('')
+        : '<span class="tag-loading">Aucune catégorie.</span>';
+    }
 
     if (svcWrapper) {
       svcWrapper.innerHTML = (data.services && data.services.length)
@@ -132,7 +137,7 @@ async function chargerTagsRepartition() {
         : '<span class="tag-loading">Aucun service.</span>';
     }
   } catch (err) {
-    catWrapper.innerHTML = '<span class="tag-loading">Erreur de chargement.</span>';
+    if (catWrapper) catWrapper.innerHTML = '<span class="tag-loading">Erreur de chargement.</span>';
   }
 }
 
@@ -163,8 +168,10 @@ async function chargerEquipements() {
     }
 
     tbody.innerHTML = data.equipements.map(eq => renderRow(eq)).join('');
+    window.currentEquipementsListe = data.equipements;
     attacherActions(data.equipements);
     renderPagination(data.total, data.page);
+
 
   } catch (err) {
     if (err.name === 'AbortError') return;
@@ -197,12 +204,15 @@ function renderActions(eq) {
 
   if (role === 'administrateur' || role === 'responsable') {
     btns += `<button class="action-btn action-edit" data-id="${eq.idEquipement}" title="Modifier"><i class="bi bi-pencil"></i></button>`;
-    btns += `<button class="action-btn action-affecter" data-id="${eq.idEquipement}" title="Affecter"><i class="bi bi-person-plus"></i></button>`;
+    if (!eq.employeNom) {
+      btns += `<button class="action-btn action-affecter" data-id="${eq.idEquipement}" title="Affecter à un employé"><i class="bi bi-person-plus"></i></button>`;
+    }
     if (eq.aPanneActive) {
       btns += `<button class="action-btn action-resoudre" data-id="${eq.idEquipement}" title="Résoudre la panne"><i class="bi bi-check2-circle"></i></button>`;
     }
   }
   if (role === 'administrateur') {
+    btns += `<button class="action-btn action-affecter-service" data-id="${eq.idEquipement}" title="Affecter à un service"><i class="bi bi-diagram-3"></i></button>`;
     btns += `<button class="action-btn action-reformer" data-id="${eq.idEquipement}" title="Réformer"><i class="bi bi-archive"></i></button>`;
     btns += `<button class="action-btn action-delete" data-id="${eq.idEquipement}" title="Supprimer"><i class="bi bi-trash"></i></button>`;
   }
@@ -211,6 +221,7 @@ function renderActions(eq) {
   }
   return btns;
 }
+
 
 function attacherActions(liste) {
   document.querySelectorAll('.action-view').forEach(b => b.addEventListener('click', () => ouvrirDetails(b.dataset.id)));
@@ -351,8 +362,23 @@ function ouvrirAffecter(id) {
   document.getElementById('affecterIdEquipement').value = id;
   document.getElementById('affecterError').textContent = '';
   document.getElementById('affecterDate').value = new Date().toISOString().split('T')[0];
+
+  // Trouve le service de l'équipement cliqué à partir de la dernière liste chargée
+  const eq = window.currentEquipementsListe ? window.currentEquipementsListe.find(e => String(e.idEquipement) === String(id)) : null;
+  const idServiceEquipement = eq ? eq.idService : null;
+
+  const select = document.getElementById('affecterMatricule');
+  const employesFiltres = idServiceEquipement
+    ? employesMeta.filter(e => String(e.idService) === String(idServiceEquipement))
+    : employesMeta;
+
+  select.innerHTML = employesFiltres.length
+    ? employesFiltres.map(e => `<option value="${e.matricule}">${e.prenom} ${e.nom} (${e.matricule})</option>`).join('')
+    : '<option value="">Aucun employé disponible dans ce service</option>';
+
   document.getElementById('affecterModalOverlay').classList.add('open');
 }
+
 
 async function envoyerAffectation(e) {
   e.preventDefault();

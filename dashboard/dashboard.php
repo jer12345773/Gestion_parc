@@ -48,13 +48,22 @@
       </div>
     </div>
 
-    <div class="user-block">
-      <div class="avatar-small"><?= strtoupper(substr($prenom, 0, 1) . substr($nom, 0, 1)) ?></div>
-      <div class="user-text">
-        <span class="user-name"><?= htmlspecialchars($prenom . " " . $nom) ?></span>
-        <span class="user-role badge-role-<?= $role ?>"><?= htmlspecialchars(ucfirst($role)) ?></span>
-      </div>
+    <div class="user-wrapper">
+  <div class="user-block" id="userBlock">
+    <div class="avatar-small"><?= strtoupper(substr($prenom, 0, 1) . substr($nom, 0, 1)) ?></div>
+    <div class="user-text">
+      <span class="user-name"><?= htmlspecialchars($prenom . " " . $nom) ?></span>
+      <span class="user-role badge-role-<?= $role ?>"><?= htmlspecialchars(ucfirst($role)) ?></span>
     </div>
+  </div>
+  <div class="user-menu" id="userMenu">
+  <a href="../login/deconnexion.php" class="user-menu-item">
+    <i class="bi bi-box-arrow-right"></i> Déconnexion
+  </a>
+</div>
+
+</div>
+
   </div>
 </header>
 

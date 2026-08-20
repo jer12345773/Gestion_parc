@@ -240,7 +240,7 @@ if ($role === "administrateur") {
     ];
 } else {
     $quickAddItems = [
-        ["icon" => "bi-envelope", "label" => "Nouvelle demande", "url" => "demandes.php?action=nouvelle"],
+        ["icon" => "bi-envelope", "label" => "Nouvelle demande", "url" => "demandes/demandes.php?action=nouvelle"],
     ];
 }
 
@@ -258,7 +258,7 @@ if ($role === "administrateur" || $role === "responsable") {
     }
     $gestionItems[] = ["icon" => "bi-people", "label" => "Employés", "url" => "employes/employes.php"];
     if ($role === "administrateur") {
-        $gestionItems[] = ["icon" => "bi-person-badge", "label" => "Responsables", "url" => "responsables.php"];
+        $gestionItems[] = ["icon" => "bi-person-badge", "label" => "Responsables", "url" => "responsables/responsables.php"];
     }
 } else {
     $gestionItems[] = ["icon" => "bi-laptop", "label" => "Équipements", "url" => "equipements/equipements.php"];
@@ -269,13 +269,13 @@ $suiviItems = [];
 if ($role === "administrateur" || $role === "responsable") {
     $suiviItems[] = ["icon" => "bi-box-arrow-in-right", "label" => "Affectations", "url" => "affectations/affectations.php"];
 }
-$suiviItems[] = ["icon" => "bi-envelope", "label" => "Demandes", "url" => "demandes.php"];
-$suiviItems[] = ["icon" => "bi-exclamation-triangle", "label" => "Pannes", "url" => "pannes.php"];
+$suiviItems[] = ["icon" => "bi-envelope", "label" => "Demandes", "url" => "demandes/demandes.php"];
+$suiviItems[] = ["icon" => "bi-exclamation-triangle", "label" => "Pannes", "url" => "pannes/pannes.php"];
 $menuGroups[] = ["label" => "Suivi", "items" => $suiviItems];
 
 if ($role === "administrateur") {
     $menuGroups[] = ["label" => "Administration", "items" => [
         ["icon" => "bi-person-plus", "label" => "Utilisateurs", "url" => "utilisateurs/utilisateurs.php"],
-        ["icon" => "bi-shield-lock", "label" => "Administrateurs", "url" => "administrateurs.php"],
+        ["icon" => "bi-shield-lock", "label" => "Administrateurs", "url" => "administrateurs/administrateurs.php"],
     ]];
 }

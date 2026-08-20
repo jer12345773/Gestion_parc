@@ -22,27 +22,31 @@ if ($role === "responsable") {
 $method = $_SERVER["REQUEST_METHOD"];
 $action = $_GET["action"] ?? null;
 
-// ==================== GET : métadonnées (équipements dispo + employés) ====================
+
+// ==================== GET : métadonnées (équipements dispo + employés + services) ====================
 if ($method === "GET" && $action === "meta") {
     if ($role === "responsable") {
-        $stmt = $pdo->prepare("SELECT idEquipement, marque, modele FROM Equipement WHERE idService = :s AND etat = 'Disponible' ORDER BY marque");
+        $stmt = $pdo->prepare("SELECT idEquipement, marque, modele, idService FROM Equipement WHERE idService = :s AND etat = 'Disponible' ORDER BY marque");
         $stmt->execute(["s" => $idServiceResponsable]);
         $equipements = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
         $stmt = $pdo->prepare(
-            "SELECT e.matricule, u.nom, u.prenom FROM Employe e JOIN Utilisateur u ON u.idUtilisateur = e.idUtilisateur
+            "SELECT e.matricule, u.nom, u.prenom, e.idService FROM Employe e JOIN Utilisateur u ON u.idUtilisateur = e.idUtilisateur
              WHERE e.idService = :s ORDER BY u.nom"
         );
         $stmt->execute(["s" => $idServiceResponsable]);
         $employes = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $services = [];
     } else {
-        $equipements = $pdo->query("SELECT idEquipement, marque, modele FROM Equipement WHERE etat = 'Disponible' ORDER BY marque")->fetchAll(PDO::FETCH_ASSOC);
-        $employes = $pdo->query("SELECT e.matricule, u.nom, u.prenom FROM Employe e JOIN Utilisateur u ON u.idUtilisateur = e.idUtilisateur ORDER BY u.nom")->fetchAll(PDO::FETCH_ASSOC);
+        $equipements = $pdo->query("SELECT idEquipement, marque, modele, idService FROM Equipement WHERE etat = 'Disponible' ORDER BY marque")->fetchAll(PDO::FETCH_ASSOC);
+        $employes = $pdo->query("SELECT e.matricule, u.nom, u.prenom, e.idService FROM Employe e JOIN Utilisateur u ON u.idUtilisateur = e.idUtilisateur ORDER BY u.nom")->fetchAll(PDO::FETCH_ASSOC);
+        $services = $pdo->query("SELECT idService, nom FROM Service ORDER BY nom")->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    echo json_encode(["success" => true, "equipements" => $equipements, "employes" => $employes]);
+    echo json_encode(["success" => true, "equipements" => $equipements, "employes" => $employes, "services" => $services]);
     exit;
 }
+
 
 // ==================== GET : liste paginée + stats ====================
 if ($method === "GET" && $action === "list") {
@@ -132,15 +136,27 @@ if ($method === "POST") {
     $data = json_decode(file_get_contents("php://input"), true);
     $subAction = $data["action"] ?? "";
 
-    // ---- CRÉATION ----
+    
+// ---- CRÉATION ----
     if ($subAction === "create") {
         $idEquipement = $data["idEquipement"] ?? null;
         $matricule = $data["matricule"] ?? null;
         $dateAffectation = $data["dateAffectation"] ?? date("Y-m-d");
+        $nouveauService = $data["idService"] ?? null;
 
         if (empty($idEquipement) || empty($matricule)) {
             echo json_encode(["success" => false, "message" => "Veuillez choisir un équipement et un employé."]);
             exit;
+        }
+
+        // Changement de service (admin uniquement, si un service a été choisi)
+        if (!empty($nouveauService)) {
+            if ($role !== "administrateur") {
+                echo json_encode(["success" => false, "message" => "Seul l'administrateur peut changer le service d'un équipement."]);
+                exit;
+            }
+            $pdo->prepare("UPDATE Equipement SET idService = :s WHERE idEquipement = :id")
+                ->execute(["s" => $nouveauService, "id" => $idEquipement]);
         }
 
         // Vérifie le périmètre du responsable (équipement ET employé de son service)
@@ -151,6 +167,17 @@ if ($method === "POST") {
             $checkEmp->execute(["m" => $matricule]);
             if ($checkEq->fetchColumn() != $idServiceResponsable || $checkEmp->fetchColumn() != $idServiceResponsable) {
                 echo json_encode(["success" => false, "message" => "L'équipement et l'employé doivent appartenir à votre service."]);
+                exit;
+            }
+        } else {
+            // Pour l'administrateur : vérifie que l'équipement (éventuellement réaffecté ci-dessus)
+            // et l'employé appartiennent bien au même service, sinon incohérence
+            $checkEq = $pdo->prepare("SELECT idService FROM Equipement WHERE idEquipement = :id");
+            $checkEq->execute(["id" => $idEquipement]);
+            $checkEmp = $pdo->prepare("SELECT idService FROM Employe WHERE matricule = :m");
+            $checkEmp->execute(["m" => $matricule]);
+            if ($checkEq->fetchColumn() != $checkEmp->fetchColumn()) {
+                echo json_encode(["success" => false, "message" => "L'équipement et l'employé doivent appartenir au même service. Choisissez le bon service ci-dessus si nécessaire."]);
                 exit;
             }
         }
@@ -173,6 +200,7 @@ if ($method === "POST") {
         echo json_encode(["success" => true, "message" => "Affectation créée avec succès."]);
         exit;
     }
+
 
     // ---- TERMINER ----
     if ($subAction === "terminer") {

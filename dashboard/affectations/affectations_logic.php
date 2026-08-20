@@ -3,7 +3,7 @@ session_start();
 require_once __DIR__ . "/../../config.php";
 
 if (!isset($_SESSION["user_id"])) {
-    header("Location: ../../config.php");
+     header("Location: ../../login/login.html");
     exit;
 }
 
@@ -68,20 +68,20 @@ if ($role === "administrateur") {
 }
 $gestionItems[] = ["icon" => "bi-people", "label" => "Employés", "url" => "../employes/employes.php"];
 if ($role === "administrateur") {
-    $gestionItems[] = ["icon" => "bi-person-badge", "label" => "Responsables", "url" => "../responsables.php"];
+    $gestionItems[] = ["icon" => "bi-person-badge", "label" => "Responsables", "url" => "../responsables/responsables.php"];
 }
 $menuGroups[] = ["label" => "Gestion", "items" => $gestionItems];
 
 $menuGroups[] = ["label" => "Suivi", "items" => [
     ["icon" => "bi-box-arrow-in-right", "label" => "Affectations", "url" => "affectations.php"],
-    ["icon" => "bi-envelope", "label" => "Demandes", "url" => "../demandes.php"],
-    ["icon" => "bi-exclamation-triangle", "label" => "Pannes", "url" => "../pannes.php"],
+    ["icon" => "bi-envelope", "label" => "Demandes", "url" => "../demandes/demandes.php"],
+    ["icon" => "bi-exclamation-triangle", "label" => "Pannes", "url" => "../pannes/pannes.php"],
 ]];
 
 if ($role === "administrateur") {
     $menuGroups[] = ["label" => "Administration", "items" => [
         ["icon" => "bi-person-plus", "label" => "Utilisateurs", "url" => "../utilisateurs/utilisateurs.php"],
-        ["icon" => "bi-shield-lock", "label" => "Administrateurs", "url" => "../administrateurs.php"],
+        ["icon" => "bi-shield-lock", "label" => "Administrateurs", "url" => "../administrateurs/administrateurs.php"],
     ]];
 }
 

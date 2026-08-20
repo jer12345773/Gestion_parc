@@ -123,21 +123,27 @@ document.addEventListener('DOMContentLoaded', function () {
 
 });
 
-document.querySelectorAll('.nav-item, .drawer-item').forEach(function (link) {
-  link.addEventListener('click', function (e) {
-    if (this.classList.contains('nav-loading')) {
-      e.preventDefault();
-      return;
-    }
-    this.classList.add('nav-loading');
-  });
-});
 
-window.addEventListener('pageshow', function () {
-  document.querySelectorAll('.nav-loading').forEach(function (el) {
-    el.classList.remove('nav-loading');
-  });
-});
 
+
+
+
+document.addEventListener('DOMContentLoaded', function () {
+  const userBlock = document.getElementById('userBlock');
+  const userMenu = document.getElementById('userMenu');
+
+  if (userBlock && userMenu) {
+    userBlock.addEventListener('click', function (e) {
+      e.stopPropagation();
+      userMenu.classList.toggle('open');
+    });
+
+    document.addEventListener('click', function (e) {
+      if (!e.target.closest('.user-wrapper')) {
+        userMenu.classList.remove('open');
+      }
+    });
+  }
+});
 
 

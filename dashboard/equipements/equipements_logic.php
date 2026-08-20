@@ -4,7 +4,7 @@ session_start();
 require_once __DIR__ . "/../../config.php";
 
 if (!isset($_SESSION["user_id"])) {
-    header("Location: ../../config.php");
+     header("Location: ../../login/login.html");
     exit;
 }
 
@@ -48,12 +48,12 @@ if ($role === "administrateur") {
     ];
 } elseif ($role === "responsable") {
     $quickAddItems = [
-        ["icon" => "bi-laptop", "label" => "Nouvel équipement", "url" => "equipements/equipements.php?action=nouveau"],
+        ["icon" => "bi-laptop", "label" => "Nouvel équipement", "url" => "equipements.php?action=nouveau"],
         ["icon" => "bi-box-arrow-in-right", "label" => "Nouvelle affectation", "url" => "../affectations/affectations.php?action=nouvelle"],
     ];
 } else {
     $quickAddItems = [
-        ["icon" => "bi-envelope", "label" => "Nouvelle demande", "url" => "../demandes.php?action=nouvelle"],
+        ["icon" => "bi-envelope", "label" => "Nouvelle demande", "url" => "../demandes/demandes.php?action=nouvelle"],
     ];
 }
 
@@ -63,7 +63,7 @@ $menuTop = ["icon" => "bi-speedometer2", "label" => "Tableau de bord", "url" => 
 
 $gestionItems = [];
 if ($role === "administrateur" || $role === "responsable") {
-    $gestionItems[] = ["icon" => "bi-laptop", "label" => "Équipements", "url" => "equipements/equipements.php"];
+    $gestionItems[] = ["icon" => "bi-laptop", "label" => "Équipements", "url" => "equipements.php"];
     if ($role === "administrateur") {
         $gestionItems[] = ["icon" => "bi-tags", "label" => "Catégories", "url" => "../categories/categories.php"];
         $gestionItems[] = ["icon" => "bi-diagram-3", "label" => "Services", "url" => "../services/services.php"];
@@ -73,7 +73,7 @@ if ($role === "administrateur" || $role === "responsable") {
         $gestionItems[] = ["icon" => "bi-person-badge", "label" => "Responsables", "url" => "../responsables/responsables.php"];
     }
 } else {
-    $gestionItems[] = ["icon" => "bi-laptop", "label" => "Mes équipements", "url" => "equipements/equipements.php"];
+    $gestionItems[] = ["icon" => "bi-laptop", "label" => "Mes équipements", "url" => "equipements.php"];
 }
 $menuGroups[] = ["label" => "Gestion", "items" => $gestionItems];
 
@@ -81,14 +81,14 @@ $suiviItems = [];
 if ($role === "administrateur" || $role === "responsable") {
     $suiviItems[] = ["icon" => "bi-box-arrow-in-right", "label" => "Affectations", "url" => "../affectations/affectations.php"];
 }
-$suiviItems[] = ["icon" => "bi-envelope", "label" => "Demandes", "url" => "../demandes.php"];
-$suiviItems[] = ["icon" => "bi-exclamation-triangle", "label" => "Pannes", "url" => "../pannes.php"];
+$suiviItems[] = ["icon" => "bi-envelope", "label" => "Demandes", "url" => "../demandes/demandes.php"];
+$suiviItems[] = ["icon" => "bi-exclamation-triangle", "label" => "Pannes", "url" => "../pannes/pannes.php"];
 $menuGroups[] = ["label" => "Suivi", "items" => $suiviItems];
 
 if ($role === "administrateur") {
     $menuGroups[] = ["label" => "Administration", "items" => [
         ["icon" => "bi-person-plus", "label" => "Utilisateurs", "url" => "../utilisateurs/utilisateurs.php"],
-        ["icon" => "bi-shield-lock", "label" => "Administrateurs", "url" => "../administrateurs.php"],
+        ["icon" => "bi-shield-lock", "label" => "Administrateurs", "url" => "../administrateurs/administrateurs.php"],
     ]];
 }
 

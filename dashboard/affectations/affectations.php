@@ -44,13 +44,21 @@
         <?php endif; ?>
       </div>
     </div>
-    <div class="user-block">
-      <div class="avatar-small"><?= strtoupper(substr($prenom, 0, 1) . substr($nom, 0, 1)) ?></div>
-      <div class="user-text">
-        <span class="user-name"><?= htmlspecialchars($prenom . " " . $nom) ?></span>
-        <span class="user-role badge-role-<?= $role ?>"><?= htmlspecialchars(ucfirst($role)) ?></span>
-      </div>
+    <div class="user-wrapper">
+  <div class="user-block" id="userBlock">
+    <div class="avatar-small"><?= strtoupper(substr($prenom, 0, 1) . substr($nom, 0, 1)) ?></div>
+    <div class="user-text">
+      <span class="user-name"><?= htmlspecialchars($prenom . " " . $nom) ?></span>
+      <span class="user-role badge-role-<?= $role ?>"><?= htmlspecialchars(ucfirst($role)) ?></span>
     </div>
+  </div>
+  <div class="user-menu" id="userMenu">
+    <a href="<?= (strpos($_SERVER['PHP_SELF'], '/dashboard/') !== false && substr_count($_SERVER['PHP_SELF'], '/') > 3) ? '../../login/deconnexion.php' : '../login/deconnexion.php' ?>" class="user-menu-item">
+      <i class="bi bi-box-arrow-right"></i> Déconnexion
+    </a>
+  </div>
+</div>
+
   </div>
 </header>
 
@@ -179,6 +187,13 @@
         <select id="addEquipement" name="idEquipement" required></select>
       </div>
 
+      <?php if ($role === "administrateur"): ?>
+      <div class="form-group">
+        <label for="addService">Service de l'équipement</label>
+        <select id="addService" name="idService"></select>
+      </div>
+      <?php endif; ?>
+
       <div class="form-group">
         <label for="addEmploye">Employé</label>
         <select id="addEmploye" name="matricule" required></select>
@@ -194,6 +209,7 @@
     </form>
   </div>
 </div>
+
 
 <!-- ==================== MODAL TERMINER ==================== -->
 <div class="modal-overlay" id="terminerModalOverlay">
