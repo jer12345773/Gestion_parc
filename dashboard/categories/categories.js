@@ -156,3 +156,10 @@ function escapeHtml(str) {
   div.textContent = str ?? '';
   return div.innerHTML;
 }
+
+const params = new URLSearchParams(window.location.search);
+  if (params.get('action') === 'nouveau') {
+    ouvrirModalAjout();
+  }
+
+ 

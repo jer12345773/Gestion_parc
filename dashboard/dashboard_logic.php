@@ -228,19 +228,22 @@ function estActif($page, $pageActuelle) {
 // ==================== MENU "AJOUTER" SELON LE RÔLE ====================
 if ($role === "administrateur") {
     $quickAddItems = [
-        ["icon" => "bi-person-plus", "label" => "Nouvel utilisateur", "url" => "../utilisateur/ajouter_utilisateur.html"],
-        ["icon" => "bi-diagram-3", "label" => "Nouveau service", "url" => "services.php?action=nouveau"],
+        ["icon" => "bi-person-plus", "label" => "Nouvel utilisateur", "url" => "utilisateurs/utilisateurs.php?action=nouveau"],
+        ["icon" => "bi-tags", "label" => "Nouvelle catégorie", "url" => "categories/categories.php?action=nouveau"],
+        ["icon" => "bi-diagram-3", "label" => "Nouveau service", "url" => "services/services.php?action=nouveau"],
+        ["icon" => "bi-laptop", "label" => "Nouvel équipement", "url" => "equipements/equipements.php?action=nouveau"],
     ];
 } elseif ($role === "responsable") {
     $quickAddItems = [
-        ["icon" => "bi-laptop", "label" => "Nouvel équipement", "url" => "equipements.php?action=nouveau"],
-        ["icon" => "bi-box-arrow-in-right", "label" => "Nouvelle affectation", "url" => "affectations.php?action=nouvelle"],
+        ["icon" => "bi-laptop", "label" => "Nouvel équipement", "url" => "equipements/equipements.php?action=nouveau"],
+        ["icon" => "bi-box-arrow-in-right", "label" => "Nouvelle affectation", "url" => "affectations/affectations.php?action=nouvelle"],
     ];
 } else {
     $quickAddItems = [
         ["icon" => "bi-envelope", "label" => "Nouvelle demande", "url" => "demandes.php?action=nouvelle"],
     ];
 }
+
 
 // ==================== MENU LATÉRAL, GROUPÉ (Gestion / Suivi / Administration) ====================
 $menuGroups = [];
@@ -253,7 +256,7 @@ if ($role === "administrateur" || $role === "responsable") {
         $gestionItems[] = ["icon" => "bi-tags", "label" => "Catégories", "url" => "categories/categories.php"];
         $gestionItems[] = ["icon" => "bi-diagram-3", "label" => "Services", "url" => "services/services.php"];
     }
-    $gestionItems[] = ["icon" => "bi-people", "label" => "Employés", "url" => "employes.php"];
+    $gestionItems[] = ["icon" => "bi-people", "label" => "Employés", "url" => "employes/employes.php"];
     if ($role === "administrateur") {
         $gestionItems[] = ["icon" => "bi-person-badge", "label" => "Responsables", "url" => "responsables.php"];
     }
@@ -264,7 +267,7 @@ $menuGroups[] = ["label" => "Gestion", "items" => $gestionItems];
 
 $suiviItems = [];
 if ($role === "administrateur" || $role === "responsable") {
-    $suiviItems[] = ["icon" => "bi-box-arrow-in-right", "label" => "Affectations", "url" => "affectations.php"];
+    $suiviItems[] = ["icon" => "bi-box-arrow-in-right", "label" => "Affectations", "url" => "affectations/affectations.php"];
 }
 $suiviItems[] = ["icon" => "bi-envelope", "label" => "Demandes", "url" => "demandes.php"];
 $suiviItems[] = ["icon" => "bi-exclamation-triangle", "label" => "Pannes", "url" => "pannes.php"];

@@ -251,3 +251,7 @@
 .history-list li:last-child { border-bottom: none; }
 .history-empty { color: #bbb; font-style: italic; font-size: 0.85rem; }
 
+.layout {
+  display: grid;
+  grid-template-columns: 240px 600px 280px;
+  min-height: calc(100vh - 64px);}

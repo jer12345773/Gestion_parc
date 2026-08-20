@@ -176,24 +176,7 @@
     </section>
 
     <div class="pagination" id="pagination"></div>
-
-    <!-- Répartition par catégorie -->
-    <section class="repartition-block">
-      <h3>Répartition par catégorie</h3>
-      <div class="tags-wrapper" id="categoryTags">
-        <span class="tag-loading">Chargement...</span>
-      </div>
-    </section>
-
-    <!-- Répartition par service (admin uniquement) -->
-    <?php if ($role === "administrateur"): ?>
-    <section class="repartition-block">
-      <h3>Répartition par service</h3>
-      <div class="tags-wrapper" id="serviceTags">
-        <span class="tag-loading">Chargement...</span>
-      </div>
-    </section>
-    <?php endif; ?>
+    </main>
 
     <!-- Résumé (visible pour responsable et administrateur uniquement) -->
     <?php if ($role === "administrateur" || $role === "responsable"): ?>
@@ -228,7 +211,7 @@
     </section>
     <?php endif; ?>
 
-  </main>
+ 
 </div>
 
 <!-- ==================== MODAL AJOUT / MODIFICATION ==================== -->

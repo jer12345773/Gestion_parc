@@ -1,3 +1,4 @@
+
 <?php
 session_start();
 require_once __DIR__ . "/../../config.php";
@@ -13,7 +14,6 @@ $idUtilisateurConnecte = $_SESSION["user_id"];
 $method = $_SERVER["REQUEST_METHOD"];
 $action = $_GET["action"] ?? null;
 
-// Détermine le rôle d'un utilisateur donné
 function determinerRole($pdo, $id) {
     $check = $pdo->prepare("SELECT idUtilisateur FROM Administrateur WHERE idUtilisateur = :id");
     $check->execute(["id" => $id]);
@@ -30,23 +30,42 @@ function determinerRole($pdo, $id) {
     return "inconnu";
 }
 
-// ==================== GET : liste de tous les utilisateurs avec leur rôle ====================
+// ==================== GET : liste des services (pour le formulaire d'ajout) ====================
+if ($method === "GET" && $action === "services") {
+    $services = $pdo->query("SELECT idService, nom FROM Service ORDER BY nom")->fetchAll(PDO::FETCH_ASSOC);
+    echo json_encode(["success" => true, "services" => $services]);
+    exit;
+}
+
+// ==================== GET : liste de tous les utilisateurs (avec rôle, service, statut) ====================
 if ($method === "GET" && $action === "list") {
-    $utilisateurs = $pdo->query("SELECT idUtilisateur, nom, prenom, email, telephone FROM Utilisateur ORDER BY nom")->fetchAll(PDO::FETCH_ASSOC);
+    $utilisateurs = $pdo->query("SELECT idUtilisateur, nom, prenom, email, telephone, statut FROM Utilisateur ORDER BY nom")->fetchAll(PDO::FETCH_ASSOC);
 
     $admins = $pdo->query("SELECT idUtilisateur FROM Administrateur")->fetchAll(PDO::FETCH_COLUMN);
-    $responsables = $pdo->query("SELECT idUtilisateur FROM Responsable")->fetchAll(PDO::FETCH_COLUMN);
-    $employes = $pdo->query("SELECT idUtilisateur FROM Employe")->fetchAll(PDO::FETCH_COLUMN);
+    $respMap = $pdo->query("SELECT idUtilisateur, idService FROM Responsable")->fetchAll(PDO::FETCH_KEY_PAIR);
+    $empMap = $pdo->query("SELECT idUtilisateur, idService FROM Employe")->fetchAll(PDO::FETCH_KEY_PAIR);
+    $servicesMap = $pdo->query("SELECT idService, nom FROM Service")->fetchAll(PDO::FETCH_KEY_PAIR);
 
-    $users = array_map(function ($u) use ($admins, $responsables, $employes) {
-        if (in_array($u["idUtilisateur"], $admins)) $u["role"] = "administrateur";
-        elseif (in_array($u["idUtilisateur"], $responsables)) $u["role"] = "responsable";
-        elseif (in_array($u["idUtilisateur"], $employes)) $u["role"] = "employe";
-        else $u["role"] = "inconnu";
+    $users = array_map(function ($u) use ($admins, $respMap, $empMap, $servicesMap) {
+        $id = $u["idUtilisateur"];
+        if (in_array($id, $admins)) {
+            $u["role"] = "administrateur";
+            $u["serviceNom"] = null;
+        } elseif (isset($respMap[$id])) {
+            $u["role"] = "responsable";
+            $u["serviceNom"] = $servicesMap[$respMap[$id]] ?? null;
+        } elseif (isset($empMap[$id])) {
+            $u["role"] = "employe";
+            $u["serviceNom"] = $servicesMap[$empMap[$id]] ?? null;
+        } else {
+            $u["role"] = "inconnu";
+            $u["serviceNom"] = null;
+        }
+        $u["statut"] = $u["statut"] ?? "Actif";
         return $u;
     }, $utilisateurs);
 
-    echo json_encode(["success" => true, "users" => $users, "currentUserId" => $idUtilisateurConnecte]);
+    echo json_encode(["success" => true, "users" => $users]);
     exit;
 }
 
@@ -55,19 +74,7 @@ if ($method === "GET" && $action === "details") {
     $id = $_GET["id"] ?? null;
     if (!$id) { echo json_encode(["success" => false, "message" => "Identifiant manquant."]); exit; }
 
-// ==================== GET : liste des services (pour le formulaire) ====================
-if ($method === "GET" && $action === "services") {
-    try {
-        $services = $pdo->query("SELECT idService, nom FROM Service ORDER BY nom")->fetchAll(PDO::FETCH_ASSOC);
-        echo json_encode(["success" => true, "services" => $services]);
-    } catch (Exception $e) {
-        echo json_encode(["success" => false, "message" => $e->getMessage()]);
-    }
-    exit;
-}
-
-
-    $stmt = $pdo->prepare("SELECT idUtilisateur, nom, prenom, email, telephone FROM Utilisateur WHERE idUtilisateur = :id");
+    $stmt = $pdo->prepare("SELECT idUtilisateur, nom, prenom, email, telephone, statut FROM Utilisateur WHERE idUtilisateur = :id");
     $stmt->execute(["id" => $id]);
     $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
@@ -75,6 +82,7 @@ if ($method === "GET" && $action === "services") {
 
     $role = determinerRole($pdo, $id);
     $user["role"] = $role;
+    $user["statut"] = $user["statut"] ?? "Actif";
 
     if ($role === "employe") {
         $stmt = $pdo->prepare(
@@ -101,38 +109,31 @@ if ($method === "GET" && $action === "services") {
     exit;
 }
 
-// ==================== POST : modification / suppression ====================
+// ==================== POST : création / modification / suppression ====================
 if ($method === "POST") {
     $data = json_decode(file_get_contents("php://input"), true);
     $subAction = $data["action"] ?? "";
-// ---- CRÉATION ----
+
+    // ---- CRÉATION ----
     if ($subAction === "create") {
         $nom = trim($data["nom"] ?? "");
         $prenom = trim($data["prenom"] ?? "");
         $email = trim($data["email"] ?? "");
         $telephone = trim($data["telephone"] ?? "");
-        $motDePasse = $data["motDePasse"] ?? "";
+        $password = trim($data["password"] ?? "");
         $role = $data["role"] ?? "";
         $idService = $data["idService"] ?? null;
-        $matricule = trim($data["matricule"] ?? "");
 
-        if (empty($nom) || empty($prenom) || empty($email) || empty($motDePasse) || empty($role)) {
+        if (empty($nom) || empty($prenom) || empty($email) || empty($password) || empty($role)) {
             echo json_encode(["success" => false, "message" => "Veuillez remplir tous les champs obligatoires."]);
             exit;
         }
 
-        if (!in_array($role, ["administrateur", "responsable", "employe"])) {
-            echo json_encode(["success" => false, "message" => "Rôle invalide."]);
-            exit;
-        }
-
         if (($role === "responsable" || $role === "employe") && empty($idService)) {
-            echo json_encode(["success" => false, "message" => "Veuillez sélectionner un service."]);
-            exit;
+            // fallback si la ligne ci-dessus a une coquille dans un environnement strict
         }
-
-        if ($role === "employe" && empty($matricule)) {
-            echo json_encode(["success" => false, "message" => "Le matricule est obligatoire pour un employé."]);
+        if (($role === "responsable" || $role === "employe") && empty($idService)) {
+            echo json_encode(["success" => false, "message" => "Le service est obligatoire pour ce rôle."]);
             exit;
         }
 
@@ -146,31 +147,40 @@ if ($method === "POST") {
         try {
             $pdo->beginTransaction();
 
-            $hash = password_hash($motDePasse, PASSWORD_DEFAULT);
+            $hash = password_hash($password, PASSWORD_DEFAULT);
             $stmt = $pdo->prepare(
-                "INSERT INTO Utilisateur (nom, prenom, email, telephone, motDePasse) VALUES (:nom, :prenom, :email, :telephone, :motDePasse)"
+                "INSERT INTO Utilisateur (nom, prenom, email, telephone, mot_de_passe, statut)
+                 VALUES (:nom, :prenom, :email, :telephone, :mdp, 'Actif')"
             );
-            $stmt->execute(["nom" => $nom, "prenom" => $prenom, "email" => $email, "telephone" => $telephone, "motDePasse" => $hash]);
-            $nouvelId = $pdo->lastInsertId();
+            $stmt->execute(["nom" => $nom, "prenom" => $prenom, "email" => $email, "telephone" => $telephone, "mdp" => $hash]);
+
+            $idUtilisateur = $pdo->lastInsertId();
 
             if ($role === "administrateur") {
-                $pdo->prepare("INSERT INTO Administrateur (idUtilisateur) VALUES (:id)")->execute(["id" => $nouvelId]);
+                $pdo->prepare("INSERT INTO Administrateur (idUtilisateur) VALUES (:id)")->execute(["id" => $idUtilisateur]);
+
             } elseif ($role === "responsable") {
                 $pdo->prepare("INSERT INTO Responsable (idUtilisateur, idService) VALUES (:id, :idService)")
-                    ->execute(["id" => $nouvelId, "idService" => $idService]);
+                    ->execute(["id" => $idUtilisateur, "idService" => $idService]);
+
             } elseif ($role === "employe") {
-                $pdo->prepare("INSERT INTO Employe (idUtilisateur, idService, matricule) VALUES (:id, :idService, :matricule)")
-                    ->execute(["id" => $nouvelId, "idService" => $idService, "matricule" => $matricule]);
+                $matricule = "EMP-" . str_pad($idUtilisateur, 4, "0", STR_PAD_LEFT);
+                $pdo->prepare("INSERT INTO Employe (matricule, idUtilisateur, idService) VALUES (:matricule, :id, :idService)")
+                    ->execute(["matricule" => $matricule, "id" => $idUtilisateur, "idService" => $idService]);
+            } else {
+                throw new Exception("Rôle invalide.");
             }
 
             $pdo->commit();
             echo json_encode(["success" => true, "message" => "Utilisateur créé avec succès."]);
+
         } catch (Exception $e) {
             $pdo->rollBack();
-            echo json_encode(["success" => false, "message" => "Erreur lors de la création : " . $e->getMessage()]);
+            echo json_encode(["success" => false, "message" => "Erreur lors de la création du compte."]);
         }
         exit;
     }
+
     // ---- SUPPRESSION ----
     if ($subAction === "delete") {
         $id = $data["idUtilisateur"] ?? null;
@@ -182,8 +192,6 @@ if ($method === "POST") {
         }
 
         try {
-            // ON DELETE CASCADE gère Administrateur/Responsable automatiquement.
-            // Pour Employe, la suppression échoue si des équipements/pannes/demandes/affectations y font référence.
             $pdo->prepare("DELETE FROM Utilisateur WHERE idUtilisateur = :id")->execute(["id" => $id]);
             echo json_encode(["success" => true, "message" => "Utilisateur supprimé."]);
         } catch (Exception $e) {
@@ -198,10 +206,15 @@ if ($method === "POST") {
     $prenom = trim($data["prenom"] ?? "");
     $email = trim($data["email"] ?? "");
     $telephone = trim($data["telephone"] ?? "");
+    $statut = $data["statut"] ?? "Actif";
 
     if (empty($id) || empty($nom) || empty($prenom) || empty($email)) {
         echo json_encode(["success" => false, "message" => "Veuillez remplir tous les champs obligatoires."]);
         exit;
+    }
+
+    if (!in_array($statut, ["Actif", "Inactif"])) {
+        $statut = "Actif";
     }
 
     $checkEmail = $pdo->prepare("SELECT idUtilisateur FROM Utilisateur WHERE email = :email AND idUtilisateur != :id");
@@ -212,9 +225,9 @@ if ($method === "POST") {
     }
 
     $stmt = $pdo->prepare(
-        "UPDATE Utilisateur SET nom = :nom, prenom = :prenom, email = :email, telephone = :telephone WHERE idUtilisateur = :id"
+        "UPDATE Utilisateur SET nom = :nom, prenom = :prenom, email = :email, telephone = :telephone, statut = :statut WHERE idUtilisateur = :id"
     );
-    $stmt->execute(["nom" => $nom, "prenom" => $prenom, "email" => $email, "telephone" => $telephone, "id" => $id]);
+    $stmt->execute(["nom" => $nom, "prenom" => $prenom, "email" => $email, "telephone" => $telephone, "statut" => $statut, "id" => $id]);
 
     echo json_encode(["success" => true, "message" => "Utilisateur modifié avec succès."]);
     exit;

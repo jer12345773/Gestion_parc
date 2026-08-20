@@ -30,7 +30,7 @@ $nbNotifs = count($notifications);
 
 // ==================== MENU "AJOUTER" ====================
 $quickAddItems = [
-    ["icon" => "bi-person-plus", "label" => "Nouvel utilisateur", "url" => "../../utilisateur/ajouter_utilisateur.html"],
+    ["icon" => "bi-person-plus", "label" => "Nouvel utilisateur", "url" => "../../utilisateurs/utilisateurs.php"],
     ["icon" => "bi-diagram-3", "label" => "Nouveau service", "url" => "services.php?action=nouveau"],
 ];
 
@@ -42,18 +42,18 @@ $menuGroups[] = ["label" => "Gestion", "items" => [
     ["icon" => "bi-laptop", "label" => "Équipements", "url" => "../equipements/equipements.php"],
     ["icon" => "bi-tags", "label" => "Catégories", "url" => "../categories/categories.php"],
     ["icon" => "bi-diagram-3", "label" => "Services", "url" => "services.php"],
-    ["icon" => "bi-people", "label" => "Employés", "url" => "../employes.php"],
+    ["icon" => "bi-people", "label" => "Employés", "url" => "../employes/employes.php"],
     ["icon" => "bi-person-badge", "label" => "Responsables", "url" => "../responsables.php"],
 ]];
 
 $menuGroups[] = ["label" => "Suivi", "items" => [
-    ["icon" => "bi-box-arrow-in-right", "label" => "Affectations", "url" => "../affectations.php"],
+    ["icon" => "bi-box-arrow-in-right", "label" => "Affectations", "url" => "../affectations/affectations.php"],
     ["icon" => "bi-envelope", "label" => "Demandes", "url" => "../demandes.php"],
     ["icon" => "bi-exclamation-triangle", "label" => "Pannes", "url" => "../pannes.php"],
 ]];
 
 $menuGroups[] = ["label" => "Administration", "items" => [
-    ["icon" => "bi-person-plus", "label" => "Utilisateurs", "url" => "../utilisateurs.php"],
+    ["icon" => "bi-person-plus", "label" => "Utilisateurs", "url" => "../utilisateurs/utilisateurs.php"],
     ["icon" => "bi-shield-lock", "label" => "Administrateurs", "url" => "../administrateurs.php"],
 ]];
 

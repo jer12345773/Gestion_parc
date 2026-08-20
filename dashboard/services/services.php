@@ -122,8 +122,9 @@
         </tbody>
       </table>
     </section>
+        </main>
 
-    <section class="resume-block">
+    <aside class="resume-block">
       <h3><i class="bi bi-bar-chart"></i> Résumé</h3>
       <div class="resume-grid">
         <div class="resume-item">
@@ -147,9 +148,9 @@
           <span class="resume-value resume-value-text" id="topService">—</span>
         </div>
       </div>
-    </section>
+        </aside>
 
-  </main>
+  
 </div>
 
 <!-- ==================== MODAL AJOUT / MODIFICATION ==================== -->

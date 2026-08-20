@@ -122,30 +122,39 @@
       </table>
     </section>
 
-    <section class="resume-block">
+  </main>
+
+  <!-- ==================== TROISIÈME COLONNE : RÉSUMÉ ==================== -->
+  <aside class="resume-block">
       <h3><i class="bi bi-bar-chart"></i> Résumé</h3>
       <div class="resume-grid">
         <div class="resume-item">
-          <span class="resume-label">Total catégories</span>
+ <span class="resume-label">Total catégories</span>
           <span class="resume-value" id="statTotalCat">—</span>
         </div>
-        <div class="resume-item">
+
+          <div class="resume-item">
           <span class="resume-label">Catégories vides</span>
           <span class="resume-value" id="statCatVides">—</span>
         </div>
+
         <div class="resume-item">
           <span class="resume-label">Total équipements</span>
           <span class="resume-value" id="statTotalEq">—</span>
         </div>
+        
         <div class="resume-item">
           <span class="resume-label">Catégorie la plus utilisée</span>
           <span class="resume-value resume-value-text" id="topCategorie">—</span>
         </div>
+    
       </div>
-    </section>
+    
+    
+  </aside>
 
-  </main>
 </div>
+>
 
 <!-- ==================== MODAL AJOUT / MODIFICATION ==================== -->
 <div class="modal-overlay" id="modalOverlay">
@@ -172,6 +181,13 @@
     </form>
   </div>
 </div>
+
+<script>
+  window.userRole = <?= json_encode($role) ?>;
+ 
+</script>
+<script src="../dashboard.js"></script>
+<script src="equipements.js"></script>
 
 <script src="../dashboard.js"></script>
 <script src="categories.js"></script>

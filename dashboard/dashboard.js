@@ -133,4 +133,11 @@ document.querySelectorAll('.nav-item, .drawer-item').forEach(function (link) {
   });
 });
 
+window.addEventListener('pageshow', function () {
+  document.querySelectorAll('.nav-loading').forEach(function (el) {
+    el.classList.remove('nav-loading');
+  });
+});
+
+
 

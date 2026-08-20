@@ -1,0 +1,223 @@
+<?php require_once "affectations_logic.php"; ?>
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Affectations</title>
+<link rel="stylesheet" href="../dashboard.css">
+<link rel="stylesheet" href="affectations.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-left">
+    <button class="hamburger-btn" id="hamburgerBtn" aria-label="Menu"><i class="bi bi-list"></i></button>
+    <div class="logo"><i class="bi bi-hdd-stack-fill"></i> GestEQ</div>
+  </div>
+  <div class="topbar-search">
+    <i class="bi bi-search"></i>
+    <input type="text" placeholder="Rechercher...">
+  </div>
+  <div class="topbar-right">
+    <div class="quick-add">
+      <button class="quick-add-btn" id="quickAddBtn"><i class="bi bi-plus-lg"></i> <span class="quick-add-label">Ajouter</span></button>
+      <div class="quick-add-menu" id="quickAddMenu">
+        <?php foreach ($quickAddItems as $item): ?>
+          <a href="<?= htmlspecialchars($item['url']) ?>"><i class="bi <?= $item['icon'] ?>"></i> <?= htmlspecialchars($item['label']) ?></a>
+        <?php endforeach; ?>
+      </div>
+    </div>
+    <div class="notif-wrapper">
+      <div class="notif-bell" id="notifBell">
+        <i class="bi bi-bell"></i>
+        <?php if ($nbNotifs > 0): ?><span class="notif-count"><?= $nbNotifs ?></span><?php endif; ?>
+      </div>
+      <div class="notif-menu" id="notifMenu">
+        <?php if (empty($notifications)): ?>
+          <div class="notif-item empty">Aucune notification</div>
+        <?php else: ?>
+          <?php foreach ($notifications as $notif): ?>
+            <div class="notif-item"><i class="bi <?= $notif['icon'] ?>"></i> <?= htmlspecialchars($notif['text']) ?></div>
+          <?php endforeach; ?>
+        <?php endif; ?>
+      </div>
+    </div>
+    <div class="user-block">
+      <div class="avatar-small"><?= strtoupper(substr($prenom, 0, 1) . substr($nom, 0, 1)) ?></div>
+      <div class="user-text">
+        <span class="user-name"><?= htmlspecialchars($prenom . " " . $nom) ?></span>
+        <span class="user-role badge-role-<?= $role ?>"><?= htmlspecialchars(ucfirst($role)) ?></span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="drawer-overlay" id="drawerOverlay"></div>
+<nav class="drawer-menu" id="drawerMenu">
+  <div class="drawer-header"><span>Menu</span><button id="closeDrawerBtn"><i class="bi bi-x-lg"></i></button></div>
+  <div class="drawer-items">
+    <a href="<?= htmlspecialchars($menuTop['url']) ?>" class="drawer-item <?= estActif($menuTop['url'], $pageActuelle) ?>">
+      <i class="bi <?= $menuTop['icon'] ?>"></i> <?= htmlspecialchars($menuTop['label']) ?>
+    </a>
+    <?php foreach ($menuGroups as $group): ?>
+      <div class="drawer-group"><?= strtoupper(htmlspecialchars($group['label'])) ?></div>
+      <?php foreach ($group['items'] as $item): ?>
+        <a href="<?= htmlspecialchars($item['url']) ?>" class="drawer-item <?= estActif($item['url'], $pageActuelle) ?>">
+          <i class="bi <?= $item['icon'] ?>"></i> <?= htmlspecialchars($item['label']) ?>
+        </a>
+      <?php endforeach; ?>
+    <?php endforeach; ?>
+    <a href="../../login/deconnexion.php" class="drawer-item logout"><i class="bi bi-box-arrow-right"></i> Déconnexion</a>
+  </div>
+</nav>
+
+<div class="layout">
+  <aside class="sidebar">
+    <nav>
+      <a href="<?= htmlspecialchars($menuTop['url']) ?>" class="nav-item <?= estActif($menuTop['url'], $pageActuelle) ?>">
+        <i class="bi <?= $menuTop['icon'] ?>"></i> <?= htmlspecialchars($menuTop['label']) ?>
+      </a>
+      <?php foreach ($menuGroups as $group): ?>
+        <div class="nav-group"><?= strtoupper(htmlspecialchars($group['label'])) ?></div>
+        <?php foreach ($group['items'] as $item): ?>
+          <a href="<?= htmlspecialchars($item['url']) ?>" class="nav-item <?= estActif($item['url'], $pageActuelle) ?>">
+            <i class="bi <?= $item['icon'] ?>"></i> <?= htmlspecialchars($item['label']) ?>
+          </a>
+        <?php endforeach; ?>
+      <?php endforeach; ?>
+      <a href="../../login/deconnexion.php" class="nav-item logout"><i class="bi bi-box-arrow-right"></i> Déconnexion</a>
+    </nav>
+  </aside>
+
+  <main class="content">
+
+    <div class="page-header">
+      <h1>Affectations</h1>
+      <button class="btn-primary" id="openAddModalBtn"><i class="bi bi-plus-lg"></i> Nouvelle affectation</button>
+    </div>
+
+    <section class="search-bar-section">
+      <div class="search-bar">
+        <i class="bi bi-search"></i>
+        <input type="text" id="searchInput" placeholder="Rechercher par employé, équipement...">
+      </div>
+    </section>
+
+    <section class="filters-row">
+      <select id="filterStatut">
+        <option value="">Tous les statuts</option>
+        <option value="Active">Active</option>
+        <option value="Terminée">Terminée</option>
+      </select>
+    </section>
+
+    <section class="table-wrapper">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>N° ID</th>
+            <th>Équipement</th>
+            <th>Employé</th>
+            <th>Date affectation</th>
+            <th>Date retour</th>
+            <th>Statut</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="affectationsTableBody">
+          <tr><td colspan="7" class="loading">Chargement...</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <div class="pagination" id="pagination"></div>
+
+  </main>
+
+  <!-- ==================== TROISIÈME COLONNE : RÉSUMÉ ==================== -->
+  <aside class="resume-block">
+    <h3><i class="bi bi-bar-chart"></i> Résumé</h3>
+      <div class="resume-grid">
+        <div class="resume-item">
+          <span class="resume-label">Total affectations</span>
+          <span class="resume-value" id="statTotal">—</span>
+        </div>
+
+        <div class="resume-item">
+          <span class="resume-label">Actives</span>
+          <span class="resume-value" id="statActives">—</span>
+        </div>
+
+        <div class="resume-item">
+          <span class="resume-label">Terminées</span>
+          <span class="resume-value" id="statTerminees">—</span>
+        </div>
+
+        <div class="resume-item">
+          <span class="resume-label">Équipements affectés</span>
+          <span class="resume-value" id="statEquipAffectes">—</span>
+        </div>
+        
+      </div>
+    
+  </aside>
+
+</div>
+
+<!-- ==================== MODAL NOUVELLE AFFECTATION ==================== -->
+<div class="modal-overlay" id="addModalOverlay">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h2>Nouvelle affectation</h2>
+      <button id="closeAddModalBtn"><i class="bi bi-x-lg"></i></button>
+    </div>
+    <form id="addForm">
+      <div class="form-group">
+        <label for="addEquipement">Équipement</label>
+        <select id="addEquipement" name="idEquipement" required></select>
+      </div>
+
+      <div class="form-group">
+        <label for="addEmploye">Employé</label>
+        <select id="addEmploye" name="matricule" required></select>
+      </div>
+
+      <div class="form-group">
+        <label for="addDate">Date d'affectation</label>
+        <input type="date" id="addDate" name="dateAffectation" required>
+      </div>
+
+      <div id="addError" class="form-error"></div>
+      <button type="submit" class="btn-primary full-width">Confirmer l'affectation</button>
+    </form>
+  </div>
+</div>
+
+<!-- ==================== MODAL TERMINER ==================== -->
+<div class="modal-overlay" id="terminerModalOverlay">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h2>Terminer l'affectation</h2>
+      <button id="closeTerminerModalBtn"><i class="bi bi-x-lg"></i></button>
+    </div>
+    <form id="terminerForm">
+      <input type="hidden" id="terminerId" name="idAffectation">
+
+      <div class="form-group">
+        <label for="terminerDate">Date de retour</label>
+        <input type="date" id="terminerDate" name="dateRetour" required>
+      </div>
+
+      <div id="terminerError" class="form-error"></div>
+      <button type="submit" class="btn-primary full-width">Confirmer le retour</button>
+    </form>
+  </div>
+</div>
+
+<script src="../dashboard.js"></script>
+<script src="affectations.js"></script>
+
+</body>
+</html>

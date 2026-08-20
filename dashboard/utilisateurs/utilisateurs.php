@@ -1,4 +1,4 @@
-<!--utilisateurs.php-->
+
 <?php require_once "utilisateurs_logic.php"; ?>
 <!DOCTYPE html>
 <html lang="fr">
@@ -94,69 +94,154 @@
 
   <main class="content">
 
-    <div class="page-header">
-      <h1>Utilisateurs</h1>
-      <button type="button" id="openAddModalBtn" class="btn-primary"><i class="bi bi-person-plus"></i> Nouvel utilisateur</button>
+   
+
+      <!-- ==================== COLONNE PRINCIPALE ==================== -->
+      <div class="users-main-col">
+
+        <div class="page-header">
+          <h1>Utilisateurs</h1>
+          <button class="btn-primary" id="openAddModalBtn"><i class="bi bi-person-plus"></i> Nouvel utilisateur</button>
+        </div>
+
+        <section class="search-bar-section">
+          <div class="search-bar">
+            <i class="bi bi-search"></i>
+            <input type="text" id="searchInput" placeholder="Rechercher par nom, prénom, email...">
+          </div>
+        </section>
+
+        <section class="filters-row">
+          <select id="filterRole">
+            <option value="">Tous les rôles</option>
+            <option value="administrateur">Administrateur</option>
+            <option value="responsable">Responsable</option>
+            <option value="employe">Employé</option>
+          </select>
+          <select id="filterStatut">
+            <option value="">Tous les statuts</option>
+            <option value="Actif">Actif</option>
+            <option value="Inactif">Inactif</option>
+          </select>
+        </section>
+
+        <section class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Nom</th>
+                <th>Prénom</th>
+                <th>Email</th>
+                <th>Téléphone</th>
+                <th>Rôle</th>
+                <th>Service</th>
+                <th>Statut</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="usersTableBody">
+              <tr><td colspan="9" class="loading">Chargement...</td></tr>
+            </tbody>
+          </table>
+        </section>
+
+      </div>
+     </main> 
+
+      <!-- ==================== PANNEAU DROIT : RÉSUMÉ ==================== -->
+      <aside class="resume-block">
+        
+        
+          <h3><i class="bi bi-bar-chart"></i> Résumé</h3>
+          <div class="resume-grid">
+            <div class="resume-item">
+              <span class="resume-label">Total utilisateurs</span>
+              <span class="resume-value" id="statTotal">—</span>
+              
+            </div>
+            <div class="resume-item">
+              <span class="resume-label">Administrateurs</span>
+          <span class="resume-value" id="statAdmin">—</span>
+              
+            </div>
+            <div class="resume-item">
+              <span class="resume-label">Responsables</span>
+          <span class="resume-value" id="statResp">—</span>
+              
+            </div>
+            <div class="resume-item">
+               <span class="resume-label">Employés</span>
+          <span class="resume-value" id="statEmp">—</span>
+              
+            </div>
+            <div class="resume-item">
+              <span class="resume-label">Comptes actifs</span>
+          <span class="resume-value" id="statActifs">—</span>
+            
+            </div>
+          </div>
+        
+      </aside>
+
     </div>
 
-    <section class="search-bar-section">
-      <div class="search-bar">
-        <i class="bi bi-search"></i>
-        <input type="text" id="searchInput" placeholder="Rechercher par nom, prénom, email...">
-      </div>
-    </section>
+  
+</div>
 
-    <section class="filters-row">
-      <select id="filterRole">
-        <option value="">Tous les rôles</option>
-        <option value="administrateur">Administrateur</option>
-        <option value="responsable">Responsable</option>
-        <option value="employe">Employé</option>
-      </select>
-    </section>
-
-    <section class="table-wrapper">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>ID</th>
-            <th>Nom</th>
-            <th>Prénom</th>
-            <th>Email</th>
-            <th>Téléphone</th>
-            <th>Rôle</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody id="usersTableBody">
-          <tr><td colspan="7" class="loading">Chargement...</td></tr>
-        </tbody>
-      </table>
-    </section>
-
-    <section class="resume-block">
-      <h3><i class="bi bi-bar-chart"></i> Résumé</h3>
-      <div class="resume-grid">
-        <div class="resume-item">
-          <span class="resume-label">Total utilisateurs</span>
-          <span class="resume-value" id="statTotal">—</span>
+<!-- ==================== MODAL AJOUT (formulaire sur la même page) ==================== -->
+<div class="modal-overlay" id="addModalOverlay">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h2>Nouvel utilisateur</h2>
+      <button id="closeAddModalBtn"><i class="bi bi-x-lg"></i></button>
+    </div>
+    <form id="addForm">
+      <div class="form-row">
+        <div class="form-group">
+          <label for="addNom">Nom</label>
+          <input type="text" id="addNom" name="nom" required>
         </div>
-        <div class="resume-item">
-          <span class="resume-label">Administrateurs</span>
-          <span class="resume-value" id="statAdmin">—</span>
-        </div>
-        <div class="resume-item">
-          <span class="resume-label">Responsables</span>
-          <span class="resume-value" id="statResp">—</span>
-        </div>
-        <div class="resume-item">
-          <span class="resume-label">Employés</span>
-          <span class="resume-value" id="statEmp">—</span>
+        <div class="form-group">
+          <label for="addPrenom">Prénom</label>
+          <input type="text" id="addPrenom" name="prenom" required>
         </div>
       </div>
-    </section>
 
-  </main>
+      <div class="form-group">
+        <label for="addEmail">Email</label>
+        <input type="email" id="addEmail" name="email" required>
+      </div>
+
+      <div class="form-group">
+        <label for="addTelephone">Téléphone</label>
+        <input type="text" id="addTelephone" name="telephone">
+      </div>
+
+      <div class="form-group">
+        <label for="addPassword">Mot de passe</label>
+        <input type="password" id="addPassword" name="password" required>
+      </div>
+
+      <div class="form-group">
+        <label for="addRole">Rôle</label>
+        <select id="addRole" name="role" required>
+          <option value="">-- Choisir un rôle --</option>
+          <option value="administrateur">Administrateur</option>
+          <option value="responsable">Responsable</option>
+          <option value="employe">Employé</option>
+        </select>
+      </div>
+
+      <div class="form-group" id="addServiceField" style="display:none;">
+        <label for="addService">Service</label>
+        <select id="addService" name="idService"><option value="">-- Choisir un service --</option></select>
+      </div>
+
+      <div id="addError" class="form-error"></div>
+      <button type="submit" class="btn-primary full-width">Créer le compte</button>
+    </form>
+  </div>
 </div>
 
 <!-- ==================== MODAL DÉTAILS ==================== -->
@@ -203,74 +288,22 @@
         <input type="text" id="editTelephone" name="telephone">
       </div>
 
-      <p class="form-hint">Le rôle et les informations spécifiques (service, matricule) ne peuvent pas être modifiés ici. Supprimez puis recréez le compte si le rôle doit changer.</p>
+      <div class="form-group">
+        <label for="editStatut">Statut</label>
+        <select id="editStatut" name="statut">
+          <option value="Actif">Actif</option>
+          <option value="Inactif">Inactif</option>
+        </select>
+      </div>
+
+      <p class="form-hint">Le rôle, le service et le mot de passe ne peuvent pas être modifiés ici.</p>
 
       <div id="editError" class="form-error"></div>
       <button type="submit" class="btn-primary full-width">Enregistrer</button>
     </form>
   </div>
 </div>
-<!-- ==================== MODAL AJOUT ==================== -->
-<div class="modal-overlay" id="addModalOverlay">
-  <div class="modal-box">
-    <div class="modal-header">
-      <h2>Nouvel utilisateur</h2>
-      <button id="closeAddModalBtn"><i class="bi bi-x-lg"></i></button>
-    </div>
-    <form id="addForm">
-      <div class="form-row">
-        <div class="form-group">
-          <label for="addNom">Nom</label>
-          <input type="text" id="addNom" name="nom" required>
-        </div>
-        <div class="form-group">
-          <label for="addPrenom">Prénom</label>
-          <input type="text" id="addPrenom" name="prenom" required>
-        </div>
-      </div>
 
-      <div class="form-group">
-        <label for="addEmail">Email</label>
-        <input type="email" id="addEmail" name="email" required>
-      </div>
-
-      <div class="form-group">
-        <label for="addTelephone">Téléphone</label>
-        <input type="text" id="addTelephone" name="telephone">
-      </div>
-
-      <div class="form-group">
-        <label for="addMotDePasse">Mot de passe</label>
-        <input type="password" id="addMotDePasse" name="motDePasse" required minlength="6">
-      </div>
-
-      <div class="form-group">
-        <label for="addRole">Rôle</label>
-        <select id="addRole" name="role" required>
-          <option value="">— Sélectionner —</option>
-          <option value="administrateur">Administrateur</option>
-          <option value="responsable">Responsable</option>
-          <option value="employe">Employé</option>
-        </select>
-      </div>
-
-      <div class="form-group" id="addServiceGroup" style="display:none;">
-        <label for="addService">Service</label>
-        <select id="addService" name="idService">
-          <option value="">— Sélectionner —</option>
-        </select>
-      </div>
-
-      <div class="form-group" id="addMatriculeGroup" style="display:none;">
-        <label for="addMatricule">Matricule</label>
-        <input type="text" id="addMatricule" name="matricule">
-      </div>
-
-      <div id="addError" class="form-error"></div>
-      <button type="submit" class="btn-primary full-width">Créer l'utilisateur</button>
-    </form>
-  </div>
-</div>
 <script>
   window.currentUserId = <?= json_encode($idUtilisateur) ?>;
 </script>
