@@ -49,13 +49,13 @@ if ($method === "GET" && $action === "meta") {
     if ($role === "administrateur" || $role === "responsable") {
         if ($role === "responsable") {
             $stmt = $pdo->prepare(
-                "SELECT e.matricule, u.nom, u.prenom FROM Employe e JOIN Utilisateur u ON u.idUtilisateur = e.idUtilisateur
+                "SELECT e.matricule, e.idService, u.nom, u.prenom FROM Employe e JOIN Utilisateur u ON u.idUtilisateur = e.idUtilisateur
                  WHERE e.idService = :s ORDER BY u.nom"
             );
             $stmt->execute(["s" => $idServiceResponsable]);
         } else {
             $stmt = $pdo->query(
-                "SELECT e.matricule, u.nom, u.prenom FROM Employe e JOIN Utilisateur u ON u.idUtilisateur = e.idUtilisateur ORDER BY u.nom"
+                "SELECT e.matricule, e.idService, u.nom, u.prenom FROM Employe e JOIN Utilisateur u ON u.idUtilisateur = e.idUtilisateur ORDER BY u.nom"
             );
         }
         $employes = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -274,12 +274,24 @@ if ($method === "POST") {
         echo json_encode(["success" => false, "message" => "Accès non autorisé."]); exit;
     }
 
-    // ---- SUPPRESSION (admin uniquement) ----
+    // ---- SUPPRESSION (admin uniquement, équipement disponible uniquement) ----
     if ($subAction === "delete") {
         if ($role !== "administrateur") {
             echo json_encode(["success" => false, "message" => "Seul l'administrateur peut supprimer un équipement."]); exit;
         }
         $id = $data["idEquipement"] ?? null;
+
+        $check = $pdo->prepare("SELECT etat FROM Equipement WHERE idEquipement = :id");
+        $check->execute(["id" => $id]);
+        $etat = $check->fetchColumn();
+
+        if ($etat === false) {
+            echo json_encode(["success" => false, "message" => "Équipement introuvable."]); exit;
+        }
+        if ($etat !== "Disponible") {
+            echo json_encode(["success" => false, "message" => "Seuls les équipements disponibles peuvent être supprimés."]); exit;
+        }
+
         try {
             $pdo->prepare("DELETE FROM Equipement WHERE idEquipement = :id")->execute(["id" => $id]);
             echo json_encode(["success" => true, "message" => "Équipement supprimé."]);

@@ -20,6 +20,78 @@ document.addEventListener('DOMContentLoaded', function () {
   closeDrawerBtn.addEventListener('click', closeDrawer);
   drawerOverlay.addEventListener('click', closeDrawer);
 
+
+  // ---- Recherche globale (header) ----
+  const searchInput = document.getElementById('globalSearchInput');
+  const searchResults = document.getElementById('globalSearchResults');
+  const searchWrapper = searchInput ? searchInput.closest('.topbar-search') : null;
+
+  if (searchInput && searchResults && searchWrapper) {
+    const basePath = searchWrapper.getAttribute('data-base') || '';
+    let searchTimeout;
+
+    searchInput.addEventListener('input', function () {
+      clearTimeout(searchTimeout);
+      const q = this.value.trim();
+      if (q.length < 2) {
+        searchResults.classList.remove('open');
+        return;
+      }
+      searchTimeout = setTimeout(() => lancerRecherche(q, basePath), 300);
+    });
+
+    searchInput.addEventListener('focus', function () {
+      if (searchResults.innerHTML.trim()) searchResults.classList.add('open');
+    });
+
+    document.addEventListener('click', function (e) {
+      if (!e.target.closest('.topbar-search')) searchResults.classList.remove('open');
+    });
+
+    async function lancerRecherche(q, basePath) {
+      try {
+        const res = await fetch(basePath + 'search_api.php?q=' + encodeURIComponent(q));
+        const data = await res.json();
+
+        if (!data.success || data.results.length === 0) {
+          searchResults.innerHTML = '<div class="gsr-empty">Aucun résultat trouvé.</div>';
+          searchResults.classList.add('open');
+          return;
+        }
+
+        searchResults.innerHTML = data.results.map(r => `
+          <div class="gsr-item" data-path="${basePath}${r.path}">
+            <i class="bi ${r.icon}"></i>
+            <div class="gsr-item-text">
+              <span class="gsr-item-label">${escapeHtmlSearch(r.label)}</span>
+              <span class="gsr-item-sub">${escapeHtmlSearch(r.type)}${r.sub ? ' — ' + escapeHtmlSearch(r.sub) : ''}</span>
+            </div>
+          </div>
+        `).join('');
+
+        searchResults.querySelectorAll('.gsr-item').forEach(item => {
+          item.addEventListener('click', function () {
+            const separator = this.dataset.path.includes('?') ? '&' : '?';
+            window.location.href = this.dataset.path + separator + 'q=' + encodeURIComponent(q);
+          });
+        });
+
+
+        searchResults.classList.add('open');
+      } catch (err) {
+        searchResults.innerHTML = '<div class="gsr-empty">Erreur de recherche.</div>';
+        searchResults.classList.add('open');
+      }
+    }
+
+    function escapeHtmlSearch(str) {
+      const div = document.createElement('div');
+      div.textContent = str ?? '';
+      return div.innerHTML;
+    }
+  }
+
+
   // --- Menu "Ajouter" (dropdown) ---
   const quickAddBtn = document.getElementById('quickAddBtn');
   const quickAddMenu = document.getElementById('quickAddMenu');
@@ -147,3 +219,38 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 
 
+
+document.addEventListener('DOMContentLoaded', function () {
+  const dashPages = document.querySelectorAll('.dash-page');
+  const dashPagination = document.getElementById('dashPagination');
+
+  if (dashPages.length > 0 && dashPagination) {
+    let currentDashPage = 1;
+    const totalDashPages = dashPages.length;
+
+    function showDashPage(page) {
+      currentDashPage = page;
+      dashPages.forEach(p => {
+        p.classList.toggle('active', parseInt(p.dataset.dashPage) === page);
+      });
+      renderDashPagination();
+    }
+
+    function renderDashPagination() {
+      let html = `<button ${currentDashPage <= 1 ? 'disabled' : ''} data-page="${currentDashPage - 1}">&laquo;</button>`;
+      for (let i = 1; i <= totalDashPages; i++) {
+        html += `<button class="${i === currentDashPage ? 'active' : ''}" data-page="${i}">${i}</button>`;
+      }
+      html += `<button ${currentDashPage >= totalDashPages ? 'disabled' : ''} data-page="${currentDashPage + 1}">&raquo;</button>`;
+
+      dashPagination.innerHTML = html;
+      dashPagination.querySelectorAll('button[data-page]').forEach(b => {
+        b.addEventListener('click', function () {
+          showDashPage(parseInt(this.dataset.page));
+        });
+      });
+    }
+
+    renderDashPagination();
+  }
+});

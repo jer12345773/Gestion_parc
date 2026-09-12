@@ -4,7 +4,7 @@ let searchTerm = "";
 let statutFilter = "";
 let serviceFilter = "";
 let currentAbortController = null;
-const ITEMS_PER_PAGE = 10;
+const ITEMS_PER_PAGE = 5;
 
 document.addEventListener('DOMContentLoaded', function () {
   if (window.userRole === 'administrateur') chargerServices();
@@ -51,6 +51,18 @@ document.addEventListener('DOMContentLoaded', function () {
   if (params.get('action') === 'nouvelle' && window.userRole === 'employe') {
     ouvrirModalAjout();
   }
+
+// Pré-remplit et lance la recherche si on arrive via la recherche globale du header
+  const searchParams = new URLSearchParams(window.location.search);
+  const qFromHeader = searchParams.get('q');
+  if (qFromHeader) {
+    const localSearchInput = document.getElementById('searchInput');
+    if (localSearchInput) {
+      localSearchInput.value = qFromHeader;
+      localSearchInput.dispatchEvent(new Event('input'));
+    }
+  }
+
 });
 
 function fermerModal(id) {

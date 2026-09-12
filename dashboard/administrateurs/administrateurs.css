@@ -120,8 +120,8 @@
   border-radius: 16px;
   padding: 10px;
   overflow-x: auto;
+  margin-bottom: 20px;
 }
-
 .data-table { width: 100%; border-collapse: collapse; }
 
 .data-table th {
@@ -287,3 +287,26 @@
 .layout {
   grid-template-columns: 240px 600px 280px;
 }
+
+
+.pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 20px;
+}
+
+.pagination button {
+  background: #fff;
+  border: 1px solid #e0e0e0;
+  color: #555;
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.pagination button:hover { background: #f2f4f8; }
+.pagination button.active { background: #2f6ff5; color: #fff; border-color: #2f6ff5; }
+.pagination button:disabled { opacity: 0.4; cursor: not-allowed; }

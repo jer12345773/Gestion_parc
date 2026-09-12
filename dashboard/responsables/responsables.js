@@ -47,6 +47,18 @@ document.addEventListener('DOMContentLoaded', function () {
     currentPage = 1;
     afficherTableau();
   });
+
+  // Pré-remplit et lance la recherche si on arrive via la recherche globale du header
+  const searchParams = new URLSearchParams(window.location.search);
+  const qFromHeader = searchParams.get('q');
+  if (qFromHeader) {
+    const localSearchInput = document.getElementById('searchInput');
+    if (localSearchInput) {
+      localSearchInput.value = qFromHeader;
+      localSearchInput.dispatchEvent(new Event('input'));
+    }
+  }
+
 });
 
 function fermerModal(id) {

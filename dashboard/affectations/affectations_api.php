@@ -233,6 +233,40 @@ if ($method === "POST") {
         echo json_encode(["success" => true, "message" => "Affectation terminée."]);
         exit;
     }
+
+
+    // ---- SUPPRESSION (uniquement affectations terminées) ----
+    if ($subAction === "delete") {
+        $id = $data["idAffectation"] ?? null;
+        if (!$id) { echo json_encode(["success" => false, "message" => "Identifiant manquant."]); exit; }
+
+        $check = $pdo->prepare(
+            "SELECT a.statut, emp.idService FROM Affectation a
+             JOIN Employe emp ON emp.matricule = a.matricule
+             WHERE a.idAffectation = :id"
+        );
+        $check->execute(["id" => $id]);
+        $aff = $check->fetch(PDO::FETCH_ASSOC);
+
+        if (!$aff) { echo json_encode(["success" => false, "message" => "Affectation introuvable."]); exit; }
+
+        if ($aff["statut"] !== "Terminée") {
+            echo json_encode(["success" => false, "message" => "Seules les affectations terminées peuvent être supprimées."]);
+            exit;
+        }
+
+        if ($role === "responsable" && $aff["idService"] != $idServiceResponsable) {
+            echo json_encode(["success" => false, "message" => "Cette affectation n'appartient pas à votre service."]);
+            exit;
+        }
+
+        $pdo->prepare("DELETE FROM Affectation WHERE idAffectation = :id")->execute(["id" => $id]);
+        echo json_encode(["success" => true, "message" => "Affectation supprimée."]);
+        exit;
+    }
+
+
+
 }
 
 echo json_encode(["success" => false, "message" => "Requête invalide."]);

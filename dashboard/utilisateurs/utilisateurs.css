@@ -76,6 +76,7 @@
   margin-bottom: 20px;
 }
 
+
 .data-table { width: 100%; border-collapse: collapse; min-width: 820px; }
 
 .data-table th {
@@ -366,3 +367,26 @@
 .resume-label { font-size: 0.8rem; color: #888; }
 .resume-value { font-size: 1.5rem; font-weight: 700; color: #2f6ff5; }
 .resume-value-text { font-size: 1.05rem; }
+
+
+.pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 20px;
+}
+
+.pagination button {
+  background: #fff;
+  border: 1px solid #e0e0e0;
+  color: #555;
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.pagination button:hover { background: #f2f4f8; }
+.pagination button.active { background: #2f6ff5; color: #fff; border-color: #2f6ff5; }
+.pagination button:disabled { opacity: 0.4; cursor: not-allowed; }

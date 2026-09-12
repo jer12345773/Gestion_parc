@@ -6,7 +6,7 @@ let currentPage = 1;
 let searchTerm = "";
 let statutFilter = "";
 let currentAbortController = null;
-const ITEMS_PER_PAGE = 10;
+const ITEMS_PER_PAGE = 5;
 
 document.addEventListener('DOMContentLoaded', function () {
   chargerMeta();
@@ -48,6 +48,18 @@ document.addEventListener('DOMContentLoaded', function () {
   if (params.get('action') === 'nouveau') {
     ouvrirModalAjout();
   }
+
+// Pré-remplit et lance la recherche si on arrive via la recherche globale du header
+  const searchParams = new URLSearchParams(window.location.search);
+  const qFromHeader = searchParams.get('q');
+  if (qFromHeader) {
+    const localSearchInput = document.getElementById('searchInput');
+    if (localSearchInput) {
+      localSearchInput.value = qFromHeader;
+      localSearchInput.dispatchEvent(new Event('input'));
+    }
+  }
+
 });
 
 function fermerModal(id) {
@@ -131,9 +143,13 @@ async function chargerAffectations() {
 function renderRow(a) {
   const statutClass = 'statut-' + a.statut.replace('é', 'e');
   const retour = a.dateRetour ? escapeHtml(a.dateRetour) : '<span class="retour-vide">En cours</span>';
-  const actionBtn = a.statut === 'Active'
-    ? `<button class="action-btn action-terminer" data-id="${a.idAffectation}" title="Terminer"><i class="bi bi-check2-circle"></i></button>`
-    : '';
+
+  let actionBtn = '';
+  if (a.statut === 'Active') {
+    actionBtn = `<button class="action-btn action-terminer" data-id="${a.idAffectation}" title="Terminer"><i class="bi bi-check2-circle"></i></button>`;
+  } else {
+    actionBtn = `<button class="action-btn action-delete" data-id="${a.idAffectation}" title="Supprimer"><i class="bi bi-trash"></i></button>`;
+  }
 
   return `
     <tr>
@@ -148,9 +164,12 @@ function renderRow(a) {
   `;
 }
 
+
 function attacherActions() {
   document.querySelectorAll('.action-terminer').forEach(b => b.addEventListener('click', () => ouvrirTerminer(b.dataset.id)));
+  document.querySelectorAll('.action-delete').forEach(b => b.addEventListener('click', () => supprimerAffectation(b.dataset.id)));
 }
+
 
 function afficherResume(stats) {
   document.getElementById('statTotal').textContent = stats.total;
@@ -245,4 +264,21 @@ function escapeHtml(str) {
   const div = document.createElement('div');
   div.textContent = str ?? '';
   return div.innerHTML;
+}
+
+
+async function supprimerAffectation(id) {
+  if (!confirm('Supprimer définitivement cette affectation terminée ?')) return;
+  try {
+    const res = await fetch('affectations_api.php', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'delete', idAffectation: id })
+    });
+    const data = await res.json();
+    if (!data.success) { alert(data.message); return; }
+    chargerAffectations();
+  } catch (err) {
+    alert("Erreur de communication avec le serveur.");
+  }
 }

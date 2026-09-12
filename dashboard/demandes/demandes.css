@@ -122,7 +122,6 @@ body[data-role="employe"] .layout {
   overflow-x: auto;
   margin-bottom: 20px;
 }
-
 .data-table { width: 100%; border-collapse: collapse; min-width: 700px; }
 
 .data-table th {

@@ -17,10 +17,12 @@
     <div class="logo"><i class="bi bi-hdd-stack-fill"></i> GestEQ</div>
   </div>
 
-  <div class="topbar-search">
-    <i class="bi bi-search"></i>
-    <input type="text" placeholder="Rechercher...">
-  </div>
+  <div class="topbar-search" data-base="">
+  <i class="bi bi-search"></i>
+  <input type="text" id="globalSearchInput" placeholder="Rechercher un équipement, un employé, un service...">
+  <div class="global-search-results" id="globalSearchResults"></div>
+</div>
+
 
   <div class="topbar-right">
     <div class="quick-add">
@@ -110,96 +112,119 @@
 
   <main class="content">
 
-    <section class="stat-cards">
-      <div class="stat-card blue">
-        <i class="bi bi-laptop"></i>
-        <div><span class="stat-value"><?= $nbEquipements ?></span><span class="stat-label"><?= $role === 'employe' ? 'Mes équipements' : 'Équipements' ?></span></div>
-      </div>
-      <?php if ($role === "administrateur" || $role === "responsable"): ?>
-      <div class="stat-card green">
-        <i class="bi bi-people-fill"></i>
-        <div><span class="stat-value"><?= $nbEmployes ?></span><span class="stat-label">Employés</span></div>
-      </div>
-      <div class="stat-card orange">
-        <i class="bi bi-box-arrow-in-right"></i>
-        <div><span class="stat-value"><?= $nbAffectations ?></span><span class="stat-label">Affectations</span></div>
-      </div>
-      <?php endif; ?>
-      <div class="stat-card red">
-        <i class="bi bi-tools"></i>
-        <div><span class="stat-value"><?= $nbPannes ?></span><span class="stat-label"><?= $role === 'employe' ? 'Mes pannes' : 'Pannes ouvertes' ?></span></div>
-      </div>
-      <div class="stat-card violet">
-        <i class="bi bi-envelope"></i>
-        <div><span class="stat-value"><?= $nbDemandes ?></span><span class="stat-label"><?= $role === 'employe' ? 'Mes demandes' : 'Demandes' ?></span></div>
-      </div>
-      <?php if ($role === "administrateur"): ?>
-      <div class="stat-card teal">
-        <i class="bi bi-diagram-3"></i>
-        <div><span class="stat-value"><?= $nbServices ?></span><span class="stat-label">Services</span></div>
-      </div>
-      <div class="stat-card indigo">
-        <i class="bi bi-person-badge"></i>
-        <div><span class="stat-value"><?= $nbResponsables ?></span><span class="stat-label">Responsables</span></div>
-      </div>
-      <?php endif; ?>
-    </section>
+    <div class="dash-pages-wrapper">
 
-    <?php if (!empty($alertes)): ?>
-    <section class="alertes-banner-group">
-      <?php foreach ($alertes as $a): ?>
-        <div class="alerte-item alerte-<?= $a['color'] ?>">
-          <i class="bi <?= $a['icon'] ?>"></i>
-          <span><?= htmlspecialchars($a['text']) ?></span>
-        </div>
-      <?php endforeach; ?>
-    </section>
-    <?php endif; ?>
-
-    <?php if ($role === "administrateur" || $role === "responsable"): ?>
-    <section class="charts-row">
-      <div class="chart-box">
-        <h3>Équipements par catégorie</h3>
-        <canvas id="chartCategorie"></canvas>
-      </div>
-      <div class="chart-box">
-        <h3>Équipements par état</h3>
-        <canvas id="chartEtat"></canvas>
-      </div>
-      <div class="chart-box">
-        <h3>Évolution des pannes (6 derniers mois)</h3>
-        <canvas id="chartPannes"></canvas>
-      </div>
-      <?php if ($role === "administrateur"): ?>
-      <div class="chart-box">
-        <h3>Équipements par service</h3>
-        <canvas id="chartService"></canvas>
-      </div>
-      <?php endif; ?>
-    </section>
-    <?php endif; ?>
-
-    <section class="activity-section">
-      <h2>Activités récentes</h2>
-      <table class="activity-table">
-        <thead><tr><th></th><th>Activité</th><th>Date</th></tr></thead>
-        <tbody>
-          <?php if (empty($activites)): ?>
-            <tr><td colspan="3" class="empty">Aucune activité récente.</td></tr>
-          <?php else: ?>
-            <?php foreach ($activites as $a): ?>
-              <tr>
-                <td><i class="bi <?= $icones[$a['type']] ?? 'bi-circle' ?>"></i></td>
-                <td><?= htmlspecialchars($a["libelle"]) ?></td>
-                <td class="activity-date"><?= htmlspecialchars($a["date_action"]) ?></td>
-              </tr>
-            <?php endforeach; ?>
+      <!-- ==================== PAGE 1 : ÉTIQUETTES (cartes de statistiques) ==================== -->
+      <div class="dash-page active" data-dash-page="1">
+        <section class="stat-cards">
+          <div class="stat-card blue">
+            <i class="bi bi-laptop"></i>
+            <div><span class="stat-value"><?= $nbEquipements ?></span><span class="stat-label"><?= $role === 'employe' ? 'Mes équipements' : 'Équipements' ?></span></div>
+          </div>
+          <?php if ($role === "administrateur" || $role === "responsable"): ?>
+          <div class="stat-card green">
+            <i class="bi bi-people-fill"></i>
+            <div><span class="stat-value"><?= $nbEmployes ?></span><span class="stat-label">Employés</span></div>
+          </div>
+          <div class="stat-card orange">
+            <i class="bi bi-box-arrow-in-right"></i>
+            <div><span class="stat-value"><?= $nbAffectations ?></span><span class="stat-label">Affectations</span></div>
+          </div>
           <?php endif; ?>
-        </tbody>
-      </table>
-    </section>
+          <div class="stat-card red">
+            <i class="bi bi-tools"></i>
+            <div><span class="stat-value"><?= $nbPannes ?></span><span class="stat-label"><?= $role === 'employe' ? 'Mes pannes' : 'Pannes ouvertes' ?></span></div>
+          </div>
+          <div class="stat-card violet">
+            <i class="bi bi-envelope"></i>
+            <div><span class="stat-value"><?= $nbDemandes ?></span><span class="stat-label"><?= $role === 'employe' ? 'Mes demandes' : 'Demandes' ?></span></div>
+          </div>
+          <?php if ($role === "administrateur"): ?>
+          <div class="stat-card teal">
+            <i class="bi bi-diagram-3"></i>
+            <div><span class="stat-value"><?= $nbServices ?></span><span class="stat-label">Services</span></div>
+          </div>
+          <div class="stat-card indigo">
+            <i class="bi bi-person-badge"></i>
+            <div><span class="stat-value"><?= $nbResponsables ?></span><span class="stat-label">Responsables</span></div>
+          </div>
+          <?php endif; ?>
+        </section>
+
+        <?php if (!empty($alertes)): ?>
+        <section class="alertes-banner-group">
+          <?php foreach ($alertes as $a): ?>
+            <div class="alerte-item alerte-<?= $a['color'] ?>">
+              <i class="bi <?= $a['icon'] ?>"></i>
+              <span><?= htmlspecialchars($a['text']) ?></span>
+            </div>
+          <?php endforeach; ?>
+        </section>
+        <?php endif; ?>
+      </div>
+
+      <?php if ($role === "administrateur" || $role === "responsable"): ?>
+      <!-- ==================== PAGE 2 : PREMIER DIAGRAMME ==================== -->
+      <div class="dash-page" data-dash-page="2">
+        <div class="chart-box chart-box-solo">
+          <h3>Équipements par catégorie</h3>
+          <canvas id="chartCategorie"></canvas>
+        </div>
+      </div>
+
+      <!-- ==================== PAGE 3 : AUTRES DIAGRAMMES ==================== -->
+      <div class="dash-page" data-dash-page="3">
+        <section class="charts-row">
+          <div class="chart-box">
+            <h3>Équipements par état</h3>
+            <canvas id="chartEtat"></canvas>
+          </div>
+          <div class="chart-box">
+            <h3>Évolution des pannes (6 derniers mois)</h3>
+            <canvas id="chartPannes"></canvas>
+          </div>
+          <?php if ($role === "administrateur"): ?>
+          <div class="chart-box">
+            <h3>Équipements par service</h3>
+            <canvas id="chartService"></canvas>
+          </div>
+          <?php endif; ?>
+        </section>
+      </div>
+      <?php endif; ?>
+
+      <!-- ==================== PAGE 4 : TABLEAU (défilement horizontal) ==================== -->
+      <div class="dash-page" data-dash-page="4">
+        <section class="activity-section">
+          <h2>Activités récentes</h2>
+          <div class="activity-table-wrapper">
+            <table class="activity-table">
+              <thead><tr><th></th><th>Activité</th><th>Date</th></tr></thead>
+              <tbody>
+                <?php if (empty($activites)): ?>
+                  <tr><td colspan="3" class="empty">Aucune activité récente.</td></tr>
+                <?php else: ?>
+                  <?php foreach ($activites as $a): ?>
+                    <tr>
+                      <td><i class="bi <?= $icones[$a['type']] ?? 'bi-circle' ?>"></i></td>
+                      <td><?= htmlspecialchars($a["libelle"]) ?></td>
+                      <td class="activity-date"><?= htmlspecialchars($a["date_action"]) ?></td>
+                    </tr>
+                  <?php endforeach; ?>
+                <?php endif; ?>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+    </div>
+
+    <!-- ==================== NAVIGATION ENTRE LES 4 PAGES ==================== -->
+    <div class="dash-pagination" id="dashPagination"></div>
 
   </main>
+
 
   <!-- ==================== PANNEAU DROIT (restructuré) ==================== -->
   <aside class="right-panel">

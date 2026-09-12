@@ -1,5 +1,8 @@
 let allAdmins = [];
 let searchTerm = "";
+ let currentPage = 1;
+const ITEMS_PER_PAGE = 5;
+
 
 document.addEventListener('DOMContentLoaded', function () {
   chargerAdmins();
@@ -22,8 +25,22 @@ document.getElementById('openAddModalBtn').addEventListener('click', ouvrirModal
   let t;
   document.getElementById('searchInput').addEventListener('input', function () {
     clearTimeout(t);
-    t = setTimeout(() => { searchTerm = this.value.toLowerCase(); afficherTableau(); }, 250);
+    t = setTimeout(() => { searchTerm = this.value.toLowerCase(); currentPage = 1; afficherTableau(); }, 250);
   });
+
+
+
+// Pré-remplit et lance la recherche si on arrive via la recherche globale du header
+  const searchParams = new URLSearchParams(window.location.search);
+  const qFromHeader = searchParams.get('q');
+  if (qFromHeader) {
+    const localSearchInput = document.getElementById('searchInput');
+    if (localSearchInput) {
+      localSearchInput.value = qFromHeader;
+      localSearchInput.dispatchEvent(new Event('input'));
+    }
+  }
+
 });
 
 function fermerModal(id) {
@@ -57,10 +74,16 @@ function afficherTableau() {
 
   if (liste.length === 0) {
     tbody.innerHTML = '<tr><td colspan="7" class="empty-row">Aucun administrateur trouvé.</td></tr>';
+    renderPagination(0);
     return;
   }
 
-  tbody.innerHTML = liste.map(a => `
+  const totalPages = Math.ceil(liste.length / ITEMS_PER_PAGE);
+  if (currentPage > totalPages) currentPage = totalPages;
+  const start = (currentPage - 1) * ITEMS_PER_PAGE;
+  const pageListe = liste.slice(start, start + ITEMS_PER_PAGE);
+
+  tbody.innerHTML = pageListe.map(a => `
     <tr>
       <td>#${a.idUtilisateur}</td>
       <td>${escapeHtml(a.nom)}</td>
@@ -79,7 +102,31 @@ function afficherTableau() {
 
   document.querySelectorAll('.action-edit').forEach(b => b.addEventListener('click', () => ouvrirModification(b.dataset.id)));
   document.querySelectorAll('.action-delete').forEach(b => b.addEventListener('click', () => supprimerAdmin(b.dataset.id)));
+
+  renderPagination(liste.length);
 }
+
+
+function renderPagination(total) {
+  const container = document.getElementById('pagination');
+  const totalPages = Math.ceil(total / ITEMS_PER_PAGE);
+  if (totalPages <= 1) { container.innerHTML = ''; return; }
+
+  let html = `<button ${currentPage <= 1 ? 'disabled' : ''} data-page="${currentPage - 1}">&laquo;</button>`;
+  for (let i = 1; i <= totalPages; i++) {
+    html += `<button class="${i === currentPage ? 'active' : ''}" data-page="${i}">${i}</button>`;
+  }
+  html += `<button ${currentPage >= totalPages ? 'disabled' : ''} data-page="${currentPage + 1}">&raquo;</button>`;
+
+  container.innerHTML = html;
+  container.querySelectorAll('button[data-page]').forEach(b => {
+    b.addEventListener('click', function () {
+      currentPage = parseInt(this.dataset.page);
+      afficherTableau();
+    });
+  });
+}
+
 
 function afficherResume(admins) {
   document.getElementById('statTotal').textContent = admins.length;

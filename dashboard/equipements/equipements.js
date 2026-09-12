@@ -4,7 +4,7 @@ let employesMeta = [];
 let currentPage = 1;
 let currentFilters = {};
 let currentAbortController = null;
-const ITEMS_PER_PAGE = 10;
+const ITEMS_PER_PAGE = 5;
 
 document.addEventListener('DOMContentLoaded', function () {
   chargerMeta();
@@ -62,6 +62,18 @@ document.addEventListener('DOMContentLoaded', function () {
       chargerEquipements();
     });
   });
+
+// Pré-remplit et lance la recherche si on arrive via la recherche globale du header
+  const searchParams = new URLSearchParams(window.location.search);
+  const qFromHeader = searchParams.get('q');
+  if (qFromHeader) {
+    const localSearchInput = document.getElementById('searchInput');
+    if (localSearchInput) {
+      localSearchInput.value = qFromHeader;
+      localSearchInput.dispatchEvent(new Event('input'));
+    }
+  }
+
 });
 
 function fermerModal(id) {
@@ -88,9 +100,7 @@ async function chargerMeta() {
     const filterService = document.getElementById('filterService');
     if (filterService) servicesMeta.forEach(s => filterService.insertAdjacentHTML('beforeend', `<option value="${s.idService}">${s.nom}</option>`));
 
-    const affecterServiceSelect = document.getElementById('affecterServiceSelect');
-    if (affecterServiceSelect) affecterServiceSelect.innerHTML = servicesMeta.map(s => `<option value="${s.idService}">${s.nom}</option>`).join('');
-    // affecterMatricule n'est plus rempli ici — il est rempli dynamiquement dans ouvrirAffecter()
+    
   } catch (err) { console.error(err); }
 }
 
@@ -212,10 +222,12 @@ function renderActions(eq) {
     }
   }
   if (role === 'administrateur') {
-    btns += `<button class="action-btn action-affecter-service" data-id="${eq.idEquipement}" title="Affecter à un service"><i class="bi bi-diagram-3"></i></button>`;
     btns += `<button class="action-btn action-reformer" data-id="${eq.idEquipement}" title="Réformer"><i class="bi bi-archive"></i></button>`;
-    btns += `<button class="action-btn action-delete" data-id="${eq.idEquipement}" title="Supprimer"><i class="bi bi-trash"></i></button>`;
+    if (eq.etat === 'Disponible') {
+      btns += `<button class="action-btn action-delete" data-id="${eq.idEquipement}" title="Supprimer"><i class="bi bi-trash"></i></button>`;
+    }
   }
+
   if (role === 'employe') {
     btns += `<button class="action-btn action-panne" data-id="${eq.idEquipement}" title="Déclarer une panne"><i class="bi bi-exclamation-triangle"></i></button>`;
   }
@@ -363,7 +375,6 @@ function ouvrirAffecter(id) {
   document.getElementById('affecterError').textContent = '';
   document.getElementById('affecterDate').value = new Date().toISOString().split('T')[0];
 
-  // Trouve le service de l'équipement cliqué à partir de la dernière liste chargée
   const eq = window.currentEquipementsListe ? window.currentEquipementsListe.find(e => String(e.idEquipement) === String(id)) : null;
   const idServiceEquipement = eq ? eq.idService : null;
 
@@ -378,6 +389,7 @@ function ouvrirAffecter(id) {
 
   document.getElementById('affecterModalOverlay').classList.add('open');
 }
+
 
 
 async function envoyerAffectation(e) {

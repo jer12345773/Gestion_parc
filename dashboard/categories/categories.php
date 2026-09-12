@@ -16,10 +16,12 @@
     <button class="hamburger-btn" id="hamburgerBtn" aria-label="Menu"><i class="bi bi-list"></i></button>
     <div class="logo"><i class="bi bi-hdd-stack-fill"></i> GestEQ</div>
   </div>
-  <div class="topbar-search">
-    <i class="bi bi-search"></i>
-    <input type="text" placeholder="Rechercher...">
-  </div>
+  <div class="topbar-search" data-base="../">
+  <i class="bi bi-search"></i>
+  <input type="text" id="globalSearchInput" placeholder="Rechercher un équipement, un employé, un service...">
+  <div class="global-search-results" id="globalSearchResults"></div>
+</div>
+
   <div class="topbar-right">
     <div class="quick-add">
       <button class="quick-add-btn" id="quickAddBtn"><i class="bi bi-plus-lg"></i> <span class="quick-add-label">Ajouter</span></button>
@@ -129,6 +131,9 @@
         </tbody>
       </table>
     </section>
+
+    <div class="pagination" id="pagination"></div>
+
 
   </main>
 
